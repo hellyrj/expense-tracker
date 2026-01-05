@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Add Budget - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="content-card">
+        <div class="card-header" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); color: #2c3e50; border-radius: 12px 12px 0 0 !important; padding: 15px 20px;">
+            <h2 class="h4 mb-0">
+                <i class="bi bi-plus-circle me-2"></i>Add New Budget
+            </h2>
+        </div>
+        <div class="card-body" style="padding: 20px;">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert" style="border: none; border-radius: 8px;">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST">
+                <div class="mb-3">
+                    <label for="category_id" class="form-label fw-bold" style="color: #2c3e50;">Expense Category</label>
+                    <select class="form-select" id="category_id" name="category_id" required style="border: 1px solid #98dfc7; border-radius: 8px;">
+                        <option value="">Select Category</option>
+                        {% for category in expense_categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="amount" class="form-label fw-bold" style="color: #2c3e50;">Budget Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text" style="background: #98dfc7; color: #2c3e50; border: 1px solid #98dfc7;">$</span>
+                        <input type="number" step="0.01" class="form-control" id="amount" name="amount" placeholder="0.00" required style="border: 1px solid #98dfc7; border-radius: 0 8px 8px 0;">
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{{ url_for('budgets.get_budgets') }}" class="btn" style="background: #f6e5f6; color: #2c3e50; border: 1px solid #f6e5f6; border-radius: 8px;">Cancel</a>
+                    <button type="submit" class="btn" style="background: #98dfc7; color: #2c3e50; border: 1px solid #98dfc7; border-radius: 8px;">
+                        <i class="bi bi-check-circle me-1"></i>Add Budget
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Add focus styles for form controls
+    document.addEventListener('DOMContentLoaded', function() {
+        const formControls = document.querySelectorAll('.form-control, .form-select');
+        formControls.forEach(control => {
+            control.addEventListener('focus', function() {
+                this.style.borderColor = '#98dfc7';
+                this.style.boxShadow = '0 0 0 0.2rem rgba(152, 223, 199, 0.25)';
+            });
+            control.addEventListener('blur', function() {
+                this.style.boxShadow = 'none';
+            });
+        });
+    });
+</script>
+{% endblock %}

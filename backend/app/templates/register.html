@@ -1,32 +1,586 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Financial Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary: #98dfc7;
+            --primary-dark: #7dcfb6;
+            --primary-light: #dbfdff;
+            --secondary: #2c3e50;
+            --accent: #ff6b6b;
+            --dark: #212529;
+            --dark-gray: #8798AD;
+            --light-gray: #F4F6FC;
+            --light: #FFFFFF;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            color: var(--dark);
+        }
+        
+        .register-container {
+            display: flex;
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+        
+        .register-left {
+            flex: 1.2;
+            background: var(--light);
+            padding: 3rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .register-right {
+            flex: 0.8;
+            background: linear-gradient(135deg, var(--secondary) 0%, #1a252f 100%);
+            color: white;
+            padding: 3rem 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .register-right::before {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: rgba(152, 223, 199, 0.2);
+            top: -50px;
+            right: -50px;
+        }
+        
+        .register-right::after {
+            content: '';
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: rgba(152, 223, 199, 0.2);
+            bottom: -50px;
+            left: -50px;
+        }
+        
+        .brand {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        
+        .brand i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--secondary);
+            background: var(--primary);
+            width: 70px;
+            height: 70px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 18px;
+        }
+        
+        .brand h2 {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .brand p {
+            color: var(--dark-gray);
+            margin-bottom: 0;
+        }
+        
+        .register-title {
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        
+        .register-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 40px;
+            height: 4px;
+            background: var(--primary);
+            border-radius: 2px;
+        }
+        
+        .form-control {
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s;
+            background: var(--light);
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.25rem rgba(152, 223, 199, 0.25);
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .input-group-text {
+            background: var(--light-gray);
+            border: 1px solid #e0e0e0;
+            border-right: none;
+        }
+        
+        .form-select {
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s;
+            background: var(--light);
+        }
+        
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.25rem rgba(152, 223, 199, 0.25);
+        }
+        
+        .btn-register {
+            background: var(--secondary);
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+            color: white;
+        }
+        
+        .btn-register:hover {
+            background: #1a252f;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 62, 80, 0.3);
+            color: white;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e0e0e0;
+        }
+        
+        .divider span {
+            padding: 0 1rem;
+            color: var(--dark-gray);
+            font-size: 0.875rem;
+        }
+        
+        .social-register {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .social-btn {
+            flex: 1;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            background: white;
+            color: var(--dark);
+        }
+        
+        .social-btn:hover {
+            border-color: var(--primary);
+            color: var(--secondary);
+            transform: translateY(-2px);
+        }
+        
+        .social-btn i {
+            font-size: 1.2rem;
+            margin-right: 0.5rem;
+        }
+        
+        .login-link {
+            text-align: center;
+            color: var(--dark-gray);
+        }
+        
+        .login-link a {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .login-link a:hover {
+            color: var(--primary-dark);
+        }
+        
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 2rem;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .feature-list li {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .feature-list i {
+            background: rgba(152, 223, 199, 0.3);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+        
+        .feature-list span {
+            font-weight: 500;
+        }
+        
+        .alert-custom {
+            border-radius: 10px;
+            border: none;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 193, 7, 0.1);
+            color: #856404;
+            border-left: 4px solid var(--warning);
+        }
+        
+        .password-strength {
+            height: 5px;
+            border-radius: 5px;
+            margin-top: 5px;
+            background: #e0e0e0;
+            overflow: hidden;
+        }
+        
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: all 0.3s;
+            border-radius: 5px;
+        }
+        
+        .strength-weak {
+            background: var(--danger);
+            width: 25%;
+        }
+        
+        .strength-medium {
+            background: var(--warning);
+            width: 50%;
+        }
+        
+        .strength-strong {
+            background: var(--success);
+            width: 100%;
+        }
+        
+        .password-requirements {
+            font-size: 0.8rem;
+            color: var(--dark-gray);
+            margin-top: 5px;
+        }
+        
+        .requirement {
+            display: flex;
+            align-items: center;
+            margin-bottom: 3px;
+        }
+        
+        .requirement i {
+            font-size: 0.7rem;
+            margin-right: 5px;
+        }
+        
+        .requirement.met {
+            color: var(--success);
+        }
+        
+        .requirement.unmet {
+            color: var(--dark-gray);
+        }
+        
+        @media (max-width: 768px) {
+            .register-container {
+                flex-direction: column;
+            }
+            
+            .register-left {
+                padding: 2rem 1.5rem;
+            }
+            
+            .register-right {
+                padding: 2rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <!-- Left side with registration form -->
+        <div class="register-left">
+            <div class="brand">
+                <i class="bi bi-graph-up-arrow"></i>
+                <h2>FinancialApp</h2>
+                <p>Start your financial journey</p>
+            </div>
+            
+            <h1 class="register-title">Create Account</h1>
+            
+            <!-- Flash messages section -->
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-warning alert-custom alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-person"></i>
+                        </span>
+                        <input type="text" id="username" name="username" class="form-control" placeholder="Choose a username" required>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-envelope"></i>
+                        </span>
+                        <input type="email" id="email" name="email" class="form-control" placeholder="Enter your email" required>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-lock"></i>
+                        </span>
+                        <input type="password" id="password" name="password" class="form-control" placeholder="Create a password" required>
+                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <div class="password-strength">
+                        <div class="password-strength-bar" id="passwordStrengthBar"></div>
+                    </div>
+                    <div class="password-requirements">
+                        <div class="requirement unmet" id="lengthReq">
+                            <i class="bi bi-circle"></i>
+                            At least 8 characters
+                        </div>
+                        <div class="requirement unmet" id="numberReq">
+                            <i class="bi bi-circle"></i>
+                            Contains a number
+                        </div>
+                        <div class="requirement unmet" id="specialReq">
+                            <i class="bi bi-circle"></i>
+                            Contains a special character
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="currency" class="form-label">Preferred Currency</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-currency-dollar"></i>
+                        </span>
+                        <select id="currency" name="currency" class="form-select" required>
+                            <option value="">Select Currency</option>
+                            {% for currency in currencies %}
+                                <option value="{{ currency }}">{{ currency }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="termsAgree" required>
+                    <label class="form-check-label" for="termsAgree">
+                        I agree to the <a href="#" class="text-decoration-none">Terms of Service</a> and <a href="#" class="text-decoration-none">Privacy Policy</a>
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn w-100 btn-register">Create Account</button>
+            </form>
+            
+            <div class="divider">
+                <span>Or sign up with</span>
+            </div>
+            
+            <div class="social-register">
+                <button type="button" class="social-btn">
+                    <i class="bi bi-google"></i>
+                    <span>Google</span>
+                </button>
+                <button type="button" class="social-btn">
+                    <i class="bi bi-apple"></i>
+                    <span>Apple</span>
+                </button>
+                <button type="button" class="social-btn">
+                    <i class="bi bi-microsoft"></i>
+                    <span>Microsoft</span>
+                </button>
+            </div>
+            
+            <div class="login-link">
+                <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+            </div>
+        </div>
+        
+        <!-- Right side with features -->
+        <div class="register-right">
+            <div class="brand text-white">
+                <i class="bi bi-rocket-takeoff"></i>
+                <h2 class="text-white">Start Your Journey</h2>
+                <p class="text-white">Join thousands managing their finances smarter</p>
+            </div>
+            
+            <ul class="feature-list">
+                <li>
+                    <i class="bi bi-bar-chart"></i>
+                    <span>Track your financial growth with detailed analytics</span>
+                </li>
+                <li>
+                    <i class="bi bi-piggy-bank"></i>
+                    <span>Set and achieve your savings goals faster</span>
+                </li>
+                <li>
+                    <i class="bi bi-shield-check"></i>
+                    <span>Bank-level security for your financial data</span>
+                </li>
+                <li>
+                    <i class="bi bi-graph-up-arrow"></i>
+                    <span>Visual insights to improve your spending habits</span>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-{% block title %}Register{% endblock %}
-
-{% block content %}
-<h1>Register</h1>
-<form method="POST" action="{{ url_for('auth.register') }}">
-    <div>
-        <label for="username">Username:</label>
-        <input type="text" id="username" name="username" required>
-    </div>
-    <div>
-        <label for="email">Email:</label>
-        <input type="email" id="email" name="email" required>
-    </div>
-    <div>
-        <label for="password">Password:</label>
-        <input type="password" id="password" name="password" required>
-    </div>
-    <div>
-        <label for="currency">Preferred Currency:</label>
-        <select id="currency" name="currency" required>
-            <option value="" disabled selected>Select a currency</option>
-            {% for currency in currencies %}
-            <option value="{{ currency }}">{{ currency }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    
-    <button type="submit">Register</button>
-</form>
-{% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        window.onload = function () {
+            document.getElementById('registerForm').reset();
+            
+            // Toggle password visibility
+            const togglePassword = document.getElementById('togglePassword');
+            const password = document.getElementById('password');
+            
+            togglePassword.addEventListener('click', function() {
+                const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+                password.setAttribute('type', type);
+                this.querySelector('i').classList.toggle('bi-eye');
+                this.querySelector('i').classList.toggle('bi-eye-slash');
+            });
+            
+            // Password strength indicator
+            password.addEventListener('input', function() {
+                const passwordValue = this.value;
+                const strengthBar = document.getElementById('passwordStrengthBar');
+                const lengthReq = document.getElementById('lengthReq');
+                const numberReq = document.getElementById('numberReq');
+                const specialReq = document.getElementById('specialReq');
+                
+                // Reset classes
+                strengthBar.className = 'password-strength-bar';
+                lengthReq.className = 'requirement unmet';
+                numberReq.className = 'requirement unmet';
+                specialReq.className = 'requirement unmet';
+                
+                let strength = 0;
+                
+                // Check length
+                if (passwordValue.length >= 8) {
+                    strength += 1;
+                    lengthReq.className = 'requirement met';
+                    lengthReq.innerHTML = '<i class="bi bi-check-circle"></i> At least 8 characters';
+                }
+                
+                // Check for numbers
+                if (/\d/.test(passwordValue)) {
+                    strength += 1;
+                    numberReq.className = 'requirement met';
+                    numberReq.innerHTML = '<i class="bi bi-check-circle"></i> Contains a number';
+                }
+                
+                // Check for special characters
+                if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(passwordValue)) {
+                    strength += 1;
+                    specialReq.className = 'requirement met';
+                    specialReq.innerHTML = '<i class="bi bi-check-circle"></i> Contains a special character';
+                }
+                
+                // Update strength bar
+                if (strength === 1) {
+                    strengthBar.classList.add('strength-weak');
+                } else if (strength === 2) {
+                    strengthBar.classList.add('strength-medium');
+                } else if (strength === 3) {
+                    strengthBar.classList.add('strength-strong');
+                }
+            });
+        };
+    </script>
+</body>
+</html>

@@ -1,45 +1,330 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Profile</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}"> <!-- Link to your styles -->
-</head>
-<body>
-    <div class="container">
-        <h1>Welcome, {{ user.username }}!</h1>
-        
-        <!-- Display success or error messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="flash-messages">
-                    {% for category, message in messages %}
-                        <li class="{{ category }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
-        
-        <!-- Profile Information Form -->
-        <form method="POST" action="{{ url_for('auth.profile') }}">
-            <div class="form-group">
-                <label for="username">Username:</label>
-                <input type="text" id="username" name="username" value="{{ user.username }}" required>
+{% extends "base.html" %}
+
+{% block title %}User Profile - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Profile Header -->
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header text-center py-4" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); border: none; border-radius: 8px 8px 0 0;">
+                    <div class="d-flex justify-content-center mb-3">
+                        <div class="user-avatar" style="width: 80px; height: 80px; background: rgba(255, 255, 255, 0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid white;">
+                            <i class="bi bi-person-fill text-white" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                    <h3 class="mb-1 text-white">{{ user.username }}</h3>
+                    <p class="mb-0 text-white opacity-75">
+                        <i class="bi bi-envelope me-1"></i>
+                        {{ user.email }}
+                    </p>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="email">Email:</label>
-                <input type="email" id="email" name="email" value="{{ user.email }}" required>
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-4">
+                        {% for category, message in messages %}
+                            <div class="alert alert-dismissible fade show" 
+                                 role="alert"
+                                 style="border: none; border-radius: 8px; background: {% if category == 'error' %}#f8d7da{% else %}#d1edff{% endif %}; color: {% if category == 'error' %}#721c24{% else %}#055160{% endif %};">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi {% if category == 'error' %}bi-exclamation-triangle{% else %}bi-check-circle{% endif %} me-2"></i>
+                                    <span>{{ message }}</span>
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Navigation Tabs -->
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-body p-0">
+                    <ul class="nav nav-pills nav-justified p-3" id="profileTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="profile-tab" data-bs-toggle="pill" data-bs-target="#profile" type="button" role="tab" style="border-radius: 8px;">
+                                <i class="bi bi-person me-1"></i>Profile
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="stats-tab" data-bs-toggle="pill" data-bs-target="#stats" type="button" role="tab" style="border-radius: 8px;">
+                                <i class="bi bi-graph-up me-1"></i>Statistics
+                            </button>
+                        </li>
+                    </ul>
+                </div>
             </div>
 
-            <div class="form-group">
-                <button type="submit">Update Profile</button>
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- Profile Tab -->
+                <div class="tab-pane fade show active" id="profile" role="tabpanel">
+                    <div class="content-card">
+                        <div class="card-header py-3" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); border: none; border-radius: 8px 8px 0 0;">
+                            <h5 class="card-title mb-0" style="color: #2c3e50;">
+                                <i class="bi bi-pencil-square me-2"></i>
+                                Edit Profile Information
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form method="POST" action="{{ url_for('auth.profile') }}">
+                                <!-- Username Field -->
+                                <div class="mb-4">
+                                    <label for="username" class="form-label fw-semibold" style="color: #2c3e50;">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        Username
+                                    </label>
+                                    <input type="text" 
+                                           id="username" 
+                                           name="username" 
+                                           value="{{ user.username }}" 
+                                           class="form-control form-control-lg py-2" 
+                                           required
+                                           placeholder="Enter your username"
+                                           style="border: 1px solid #98dfc7; border-radius: 8px;">
+                                    <div class="form-text" style="color: #6c757d;">
+                                        Your username will be visible to other users (if applicable)
+                                    </div>
+                                </div>
+
+                                <!-- Email Field -->
+                                <div class="mb-4">
+                                    <label for="email" class="form-label fw-semibold" style="color: #2c3e50;">
+                                        <i class="bi bi-envelope me-1"></i>
+                                        Email Address
+                                    </label>
+                                    <input type="email" 
+                                           id="email" 
+                                           name="email" 
+                                           value="{{ user.email }}" 
+                                           class="form-control form-control-lg py-2" 
+                                           required
+                                           placeholder="Enter your email address"
+                                           style="border: 1px solid #98dfc7; border-radius: 8px;">
+                                    <div class="form-text" style="color: #6c757d;">
+                                        We'll never share your email with anyone else
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                    <a href="{{ url_for('auth.logout') }}" class="btn me-md-2 px-4" 
+                                       style="background: #f6e5f6; color: #2c3e50; border: 1px solid #f6e5f6; border-radius: 8px;">
+                                        <i class="bi bi-box-arrow-right me-1"></i>
+                                        Logout
+                                    </a>
+                                    <button type="submit" class="btn px-4" 
+                                            style="background: #98dfc7; color: #2c3e50; border: none; border-radius: 8px;">
+                                        <i class="bi bi-check-circle me-1"></i>
+                                        Update Profile
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics Tab -->
+                <div class="tab-pane fade" id="stats" role="tabpanel">
+                    <div class="row g-3">
+                        <!-- Account Age -->
+                        <div class="col-md-6">
+                            <div class="card border-0 stats-card" style="background: #dbfdff; border-radius: 8px;">
+                                <div class="card-body text-center p-3">
+                                    <i class="bi bi-calendar-check mb-2" style="font-size: 1.5rem; color: #2c3e50;"></i>
+                                    <h6 class="card-title" style="color: #2c3e50;">Member Since</h6>
+                                    <p class="card-text fw-bold mb-0" style="color: #2c3e50;">Jan 2024</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Records Count -->
+                        <div class="col-md-6">
+                            <div class="card border-0 stats-card" style="background: #98dfc7; border-radius: 8px;">
+                                <div class="card-body text-center p-3">
+                                    <i class="bi bi-file-text mb-2" style="font-size: 1.5rem; color: #2c3e50;"></i>
+                                    <h6 class="card-title" style="color: #2c3e50;">Records</h6>
+                                    <p class="card-text fw-bold mb-0" style="color: #2c3e50;">24</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Total Income -->
+                        <div class="col-md-6">
+                            <div class="card border-0 stats-card" style="background: #d1edff; border-radius: 8px;">
+                                <div class="card-body text-center p-3">
+                                    <i class="bi bi-arrow-up-circle mb-2" style="font-size: 1.5rem; color: #2c3e50;"></i>
+                                    <h6 class="card-title" style="color: #2c3e50;">Total Income</h6>
+                                    <p class="card-text fw-bold mb-0" style="color: #2c3e50;">$12,450</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Total Expenses -->
+                        <div class="col-md-6">
+                            <div class="card border-0 stats-card" style="background: #ffeaa7; border-radius: 8px;">
+                                <div class="card-body text-center p-3">
+                                    <i class="bi bi-arrow-down-circle mb-2" style="font-size: 1.5rem; color: #2c3e50;"></i>
+                                    <h6 class="card-title" style="color: #2c3e50;">Total Expenses</h6>
+                                    <p class="card-text fw-bold mb-0" style="color: #2c3e50;">$8,720</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Additional Info -->
+                    <div class="card shadow-sm border-0 mt-3">
+                        <div class="card-body text-center">
+                            <p class="text-muted mb-0">
+                                <i class="bi bi-info-circle me-1"></i>
+                                More detailed statistics coming soon
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </form>
-        
-        <!-- Logout Button -->
-        <a href="{{ url_for('auth.logout') }}" class="logout-button">Logout</a>
+
+            <!-- Quick Actions -->
+            <div class="card shadow-sm border-0 mt-4">
+                <div class="card-body">
+                    <h6 class="card-title mb-3" style="color: #2c3e50;">
+                        <i class="bi bi-lightning me-1"></i>
+                        Quick Actions
+                    </h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a href="{{ url_for('record.get_records') }}" class="btn w-100 btn-sm" 
+                               style="background: #dbfdff; color: #2c3e50; border: 1px solid #dbfdff; border-radius: 6px;">
+                                <i class="bi bi-list-ul me-1"></i>View Records
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a href="{{ url_for('analysis.analysis_dashboard') }}" class="btn w-100 btn-sm" 
+                               style="background: #98dfc7; color: #2c3e50; border: none; border-radius: 6px;">
+                                <i class="bi bi-graph-up me-1"></i>Analytics
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-</body>
-</html>
+</div>
+
+<style>
+    .content-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border: none;
+    }
+    
+    .stats-card {
+        transition: transform 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .form-control:focus {
+        border-color: #98dfc7 !important;
+        box-shadow: 0 0 0 0.2rem rgba(152, 223, 199, 0.25);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+        padding: 10px 20px;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .nav-pills .nav-link {
+        color: #2c3e50;
+        border: 1px solid #98dfc7;
+        margin: 0 2px;
+    }
+    
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%);
+        border: 1px solid #98dfc7;
+        color: #2c3e50;
+    }
+    
+    .nav-pills .nav-link:not(.active):hover {
+        background: rgba(152, 223, 199, 0.1);
+        border-color: #98dfc7;
+    }
+</style>
+
+<script>
+    // Form validation
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.querySelector('form');
+        
+        form.addEventListener('submit', function(e) {
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim();
+            
+            if (username.length < 3) {
+                e.preventDefault();
+                showAlert('Username must be at least 3 characters long.', 'warning');
+                return;
+            }
+            
+            if (!isValidEmail(email)) {
+                e.preventDefault();
+                showAlert('Please enter a valid email address.', 'warning');
+                return;
+            }
+        });
+
+        function isValidEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+
+        function showAlert(message, type) {
+            // Remove existing alerts
+            const existingAlert = document.querySelector('.alert-dismissible');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+            
+            // Create new alert
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+            alertDiv.setAttribute('style', 'border: none; border-radius: 8px;');
+            alertDiv.innerHTML = `
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            form.insertBefore(alertDiv, form.firstChild);
+        }
+
+        // Tab persistence
+        const activeTab = localStorage.getItem('activeProfileTab');
+        if (activeTab) {
+            const tab = new bootstrap.Tab(document.getElementById(activeTab + '-tab'));
+            tab.show();
+        }
+
+        // Save active tab
+        const tabEls = document.querySelectorAll('button[data-bs-toggle="pill"]');
+        tabEls.forEach(tabEl => {
+            tabEl.addEventListener('shown.bs.tab', function (e) {
+                localStorage.setItem('activeProfileTab', e.target.id.split('-')[0]);
+            });
+        });
+    });
+</script>
+{% endblock %}

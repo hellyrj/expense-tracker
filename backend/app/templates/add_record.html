@@ -1,148 +1,186 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Add Record</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <h1>Add Record</h1>
+{% extends "base.html" %}
 
-        <!-- Flash Messages -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <div class="flash-messages">
+{% block title %}{% if record %}Edit Record{% else %}Add New Record{% endif %} - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="content-card">
+        <div class="card-header" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); color: #2c3e50; border-radius: 12px 12px 0 0 !important; padding: 15px 20px;">
+            <h2 class="h4 mb-0">
+                <i class="bi bi-{% if record %}pencil-square{% else %}plus-circle{% endif %} me-2"></i>
+                {% if record %}Edit Record{% else %}Add New Record{% endif %}
+            </h2>
+        </div>
+        <div class="card-body" style="padding: 20px;">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
                     {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert" style="border: none; border-radius: 8px;">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
                     {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <form method="POST" action="{{ url_for('record.add_record') }}">
+                {% if record %}
+                    <input type="hidden" name="record_id" value="{{ record.id }}">
+                {% endif %}
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="type" class="form-label fw-bold" style="color: #2c3e50;">Record Type</label>
+                        <select class="form-select" id="type" name="type" required style="border: 1px solid #98dfc7; border-radius: 8px;">
+                            <option value="">Select Type</option>
+                            <option value="income" {% if record and record.total_income > 0 %}selected{% endif %}>Income</option>
+                            <option value="expense" {% if record and record.total_expense > 0 %}selected{% endif %}>Expense</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="account_id" class="form-label fw-bold" style="color: #2c3e50;">Account</label>
+                        <select class="form-select" id="account_id" name="account_id" required style="border: 1px solid #98dfc7; border-radius: 8px;">
+                            <option value="">Select Account</option>
+                            {% for account in accounts %}
+                                <option value="{{ account.id }}" {% if record and record.account_id == account.id %}selected{% endif %}>
+                                    {{ account.name }} ({{ account.account_type }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
-            {% endif %}
-        {% endwith %}
-        <form action="{{ url_for('record.add_record') }}" method="POST">
-
-            <!-- Hidden field for Record ID (used for updates) -->
-            {% if record %}
-                <input type="hidden" name="record_id" value="{{ record.id }}">
-            {% endif %}
-        
-            <!-- Select Type -->
-            <div class="form-group">
-                <label for="type">Type:</label>
-                <select id="type" name="type" class="form-control" required>
-                    
-                    <option value="income" {% if record and record.type == 'income' %}selected{% endif %}>Income</option>
-                    <option value="expense" {% if record and record.type == 'expense' %}selected{% endif %}>Expense</option>
-                </select>
-            </div>
-        
-            <!-- Select Account -->
-            <div class="form-group">
-                <label for="account_id">Account:</label>
-                <select name="account_id" id="account_id" required>
-                    <option value="" disabled>Select Account</option>
-                    {% for account in accounts %}
-                        <option value="{{ account.id }}" 
-                                {% if record and record.account_id == account.id %}selected{% endif %}>
-                            {{ account.account_type }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </div>
-        
-            <!-- Select Category -->
-            <div class="form-group" id="category-group">
-                <label for="category_id">Category:</label>
-                <select name="category_id" id="category_id" class="form-control" disabled required>
-                    <option value="" disabled selected>Select category</option>
-                    {% if income_categories %}
-                    <optgroup label="Income Categories" id="income-category-group" style="display:none;">
-                        {% for category in income_categories %}
-                            <option value="{{ category.id }}" 
-                                    {% if record and record.category_id == category.id %}selected{% endif %}>
-                                {{ category.name }}
-                            </option>
-                        {% endfor %}
-                    </optgroup>
-                    {% endif %}
-                    {% if expense_categories %}
-                    <optgroup label="Expense Categories" id="expense-category-group" style="display:none;">
-                        {% for category in expense_categories %}
-                            <option value="{{ category.id }}" 
-                                    {% if record and record.category_id == category.id %}selected{% endif %}>
-                                {{ category.name }}
-                            </option>
-                        {% endfor %}
-                    </optgroup>
-                    {% endif %}
-                </select>
-            </div>
-        
-            <!-- Input Amount -->
-            <div>
-                <label for="amount">Amount</label>
-                <input type="number" name="amount" id="amount" step="0.01" 
-                value="{{ record.total_income if record.type == 'income' else record.total_expense if record else '' }}" required>
-            </div>
-        
-            <!-- Input Description -->
-            <div class="form-group">
-                <label for="description">Description:</label>
-                <textarea name="description" id="description" class="form-control">{{ record.description if record else '' }}</textarea>
-            </div>
-        
-            <!-- Select Date -->
-            <div class="form-group">
-                <label for="date_range">Date:</label>
-                <input type="date" id="date_range" name="date_range" class="form-control" 
-                       value="{{  datetime.now().strftime('%Y-%m-%d') }}" required>
-            </div>
-        
-            <!-- Submit Button -->
-            <button type="submit" class="btn btn-primary">
-                {% if record %}Update Record{% else %}Add Record{% endif %}
-            </button>
-        </form>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="category_id" class="form-label fw-bold" style="color: #2c3e50;">Category</label>
+                        <select class="form-select" id="category_id" name="category_id" required style="border: 1px solid #98dfc7; border-radius: 8px;">
+                            <option value="">Select Category</option>
+                            <!-- Income Categories -->
+                            {% for category in income_categories %}
+                                <option value="{{ category.id }}" data-type="income" 
+                                        {% if record and record.category_id == category.id %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                            {% endfor %}
+                            <!-- Expense Categories -->
+                            {% for category in expense_categories %}
+                                <option value="{{ category.id }}" data-type="expense" 
+                                        {% if record and record.category_id == category.id %}selected{% endif %}>
+                                    {{ category.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="amount" class="form-label fw-bold" style="color: #2c3e50;">Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background: #98dfc7; color: #2c3e50; border: 1px solid #98dfc7;">$</span>
+                            <input type="number" step="0.01" class="form-control" id="amount" name="amount" 
+                                   value="{% if record %}{% if record.total_income > 0 %}{{ record.total_income }}{% else %}{{ record.total_expense }}{% endif %}{% endif %}" 
+                                   placeholder="0.00" required style="border: 1px solid #98dfc7; border-radius: 0 8px 8px 0;">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="description" class="form-label fw-bold" style="color: #2c3e50;">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" style="border: 1px solid #98dfc7; border-radius: 8px;">{% if record %}{{ record.description }}{% endif %}</textarea>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="date_range" class="form-label fw-bold" style="color: #2c3e50;">Date</label>
+                    <input type="date" class="form-control" id="date_range" name="date_range" 
+                           value="{% if record %}{% if record.date_range is string %}{{ record.date_range }}{% else %}{{ record.date_range.strftime('%Y-%m-%d') }}{% endif %}{% else %}{{ datetime.now().strftime('%Y-%m-%d') }}{% endif %}" required style="border: 1px solid #98dfc7; border-radius: 8px;">
+                </div>
+                
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{{ url_for('record.get_records') }}" class="btn" style="background: #f6e5f6; color: #2c3e50; border: 1px solid #f6e5f6; border-radius: 8px;">Cancel</a>
+                    <button type="submit" class="btn" style="background: #98dfc7; color: #2c3e50; border: 1px solid #98dfc7; border-radius: 8px;">
+                        <i class="bi bi-check-circle me-1"></i>{% if record %}Update{% else %}Add{% endif %} Record
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
+</div>
+{% endblock %}
 
-    <!-- JavaScript for Dynamic Category Selection -->
-    <script>
-        const typeSelector = document.getElementById('type');
-        const categorySelector = document.getElementById('category_id');
-        const incomeCategoryGroup = document.querySelector('optgroup[label="Income Categories"]');
-        const expenseCategoryGroup = document.querySelector('optgroup[label="Expense Categories"]');
-    
-        function toggleCategories() {
-            const selectedType = typeSelector.value;
-
-            // Reset category selector
-            categorySelector.value = '';
-            categorySelector.disabled = true;
-
-            // Hide all categories initially
-            incomeCategoryGroup.style.display = 'none';
-            expenseCategoryGroup.style.display = 'none';
-
-            // Show relevant categories based on the type
-            if (selectedType === 'income') {
-                incomeCategoryGroup.style.display = 'block';
-                categorySelector.disabled = false;
-            } else if (selectedType === 'expense') {
-                expenseCategoryGroup.style.display = 'block';
-                categorySelector.disabled = false;
-            }
-        }
-    
-        // Attach event listener to the type selector
-        typeSelector.addEventListener('change', toggleCategories);
-    
-        // Initialize the view on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeSelector.value) {
-                toggleCategories();
-            }
+{% block scripts %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<style>
+    .select2-container--bootstrap-5 .select2-selection {
+        border: 1px solid #98dfc7 !important;
+        border-radius: 8px !important;
+    }
+    .select2-container--bootstrap-5 .select2-selection:focus {
+        border-color: #98dfc7 !important;
+        box-shadow: 0 0 0 0.2rem rgba(152, 223, 199, 0.25) !important;
+    }
+    .select2-container--bootstrap-5 .select2-dropdown {
+        border: 1px solid #98dfc7 !important;
+        border-radius: 8px !important;
+    }
+</style>
+<script>
+    $(document).ready(function() {
+        $('#account_id, #category_id').select2({
+            width: '100%',
+            theme: 'bootstrap-5'
         });
-    </script>
-</body>
-</html>
+        
+        // Store all category options initially
+        const allCategoryOptions = $('#category_id option[data-type]').clone();
+        
+        // Function to filter categories based on type
+        function filterCategories(type) {
+            const categorySelect = $('#category_id');
+            const currentValue = categorySelect.val();
+            
+            // Remove all category options (keep the default "Select Category" option)
+            $('#category_id option[data-type]').remove();
+            
+            if (type === 'income') {
+                // Add only income categories
+                allCategoryOptions.filter('[data-type="income"]').each(function() {
+                    categorySelect.append($(this).clone());
+                });
+            } else if (type === 'expense') {
+                // Add only expense categories
+                allCategoryOptions.filter('[data-type="expense"]').each(function() {
+                    categorySelect.append($(this).clone());
+                });
+            }
+            
+            // Try to preserve the current selection if it matches the type
+            if (currentValue && $('#category_id option[value="' + currentValue + '"]').length) {
+                categorySelect.val(currentValue);
+            } else {
+                categorySelect.val('');
+            }
+            
+            categorySelect.trigger('change');
+        }
+        
+        // Initial filter based on selected type
+        const initialType = $('#type').val();
+        if (initialType) {
+            filterCategories(initialType);
+        }
+        
+        // Update categories when type changes
+        $('#type').change(function() {
+            filterCategories($(this).val());
+        });
+
+        // Add focus styles for form controls
+        $('.form-control, .form-select').focus(function() {
+            $(this).css('border-color', '#98dfc7');
+            $(this).css('box-shadow', '0 0 0 0.2rem rgba(152, 223, 199, 0.25)');
+        }).blur(function() {
+            $(this).css('box-shadow', 'none');
+        });
+    });
+</script>
+{% endblock %}

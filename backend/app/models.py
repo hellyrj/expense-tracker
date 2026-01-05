@@ -1,28 +1,36 @@
-from datetime import datetime, timezone, date
+from datetime import datetime, timedelta, timezone, date
 from sqlalchemy import func
-from app import db , login_manager
 from flask_bcrypt import Bcrypt
+from app import bcrypt  # Import the bcrypt instance from app
+from app import db , login_manager
 from flask_login import UserMixin
-#from . import db, login_manager 
 
-bcrypt = Bcrypt() 
-class User(db.Model , UserMixin):
+from app import bcrypt  # Keep this line - it imports the initialized bcrypt instance
+class User(db.Model, UserMixin):
     __tablename__ = 'users' 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), nullable=False, unique=True)
     email = db.Column(db.String(120), nullable=False, unique=True)
     password_hash = db.Column(db.String(128), nullable=False)
-
-    #settings = db.relationship('Setting', back_populates='user')
-    # Check if the provided password matches the stored hash
     def check_password(self, password):
         return bcrypt.check_password_hash(self.password_hash, password)
     
-    # Method to set the password hash from a plain password
     def set_password(self, password):
         self.password_hash = bcrypt.generate_password_hash(password).decode('utf-8')
 
-
+    def get_financial_summary(self):
+        """Get overall financial summary for the user"""
+        total_income = db.session.query(func.sum(Record.total_income)).filter_by(username=self.username).scalar() or 0.0
+        total_expense = db.session.query(func.sum(Record.total_expense)).filter_by(username=self.username).scalar() or 0.0
+        total_accounts_balance = db.session.query(func.sum(Account.balance)).filter_by(user_id=self.id).scalar() or 0.0
+        
+        return {
+            'total_income': total_income,
+            'total_expense': total_expense,
+            'net_worth': total_income - total_expense,
+            'total_accounts_balance': total_accounts_balance,
+            'active_budgets': Budget.query.filter_by(username=self.username).count()
+        }
 
 class Record(db.Model):
     __tablename__ = 'records'
@@ -128,99 +136,162 @@ class Record(db.Model):
 
   
 
+# In models.py - Update the Analysis class
 class Analysis(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    date_range = db.Column(db.String(50))  # e.g., '2024-01', '2024-Q1', etc.
+    date_range = db.Column(db.String(50))  # e.g., 'daily', 'weekly', 'monthly', 'yearly'
+    period = db.Column(db.String(50))  # e.g., '2024-01', '2024-W01', '2024-Q1', '2024'
     income_data = db.Column(db.JSON)  # Store income data for charting
     expense_data = db.Column(db.JSON)  # Store expense data for charting
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     user = db.relationship('User', backref=db.backref('analyses', lazy=True))
-
-    def generate_chart(self):
-        """
-        Generate a chart based on the income and expense data stored in this analysis.
-        """
-        income = self.income_data
-        expenses = self.expense_data
-        return {"income": income, "expenses": expenses}
-
+    
     @staticmethod
-    def create_analysis(user_id, date_range):
+    def generate_analysis(user_id, period_type='monthly', start_date=None, end_date=None):
         """
-        Create a new analysis by aggregating income and expenses data
-        based on the given date range.
+        Generate analysis data for different time periods
         """
-        # Set up income and expense data containers
+        user = User.query.get(user_id)
+        if not user:
+            return None
+
+        if not start_date:
+            start_date = datetime.now() - timedelta(days=365)
+        if not end_date:
+            end_date = datetime.now()
+
+        # Get all user records first
+        records = Record.query.filter_by(username=user.username).all()
+        
         income_data = {}
         expense_data = {}
+        category_data = {}  # For pie chart
 
-        # Aggregating income and expenses by the selected date range (daily, weekly, monthly)
-        if date_range == 'daily':
-            # Aggregating daily income data
-            income_query = db.session.query(
-                Category.name,
-                func.sum(Category.amount).label('total_income')
-            ).filter(Category.user_id == user_id, Category.type == 'Income').group_by(Category.name).all()
+        for record in records:
+            try:
+                # Parse the date_range string based on its format
+                # Handle different possible formats in date_range
+                record_date_str = record.date_range
+                
+                # Try different date formats
+                record_date = None
+                for fmt in ['%Y-%m-%d', '%Y-%m', '%Y']:
+                    try:
+                        record_date = datetime.strptime(record_date_str, fmt)
+                        break
+                    except ValueError:
+                        continue
+                
+                if not record_date:
+                    continue  # Skip if we can't parse the date
+                    
+                # Check if record falls within the date range
+                if record_date < start_date or record_date > end_date:
+                    continue
 
-            # Aggregating daily expense data
-            expense_query = db.session.query(
-                Category.name,
-                func.sum(Category.amount).label('total_expense')
-            ).filter(Category.user_id == user_id, Category.type == 'Expense').group_by(Category.name).all()
+                # Determine period key
+                if period_type == 'daily':
+                    period_key = record_date.strftime('%Y-%m-%d')
+                elif period_type == 'weekly':
+                    period_key = f"{record_date.strftime('%Y-W%U')}"
+                elif period_type == 'monthly':
+                    period_key = record_date.strftime('%Y-%m')
+                elif period_type == 'yearly':
+                    period_key = record_date.strftime('%Y')
+                else:
+                    period_key = record_date.strftime('%Y-%m')
 
-            # Store the results in the dictionaries
-            income_data = {name: total_income for name, total_income in income_query}
-            expense_data = {name: total_expense for name, total_expense in expense_query}
+                # Aggregate income
+                if record.total_income > 0:
+                    income_data[period_key] = income_data.get(period_key, 0) + record.total_income
+                
+                # Aggregate expenses
+                if record.total_expense > 0:
+                    # For trend line
+                    expense_data[period_key] = expense_data.get(period_key, 0) + record.total_expense
+                    
+                    # For category breakdown
+                    category_name = record.category.name if record.category else 'Uncategorized'
+                    category_data[category_name] = category_data.get(category_name, 0) + record.total_expense
+                    
+            except ValueError as e:
+                print(f"Error processing record {record.id}: {e}")
+                continue  # Skip records with invalid date format
 
-        elif date_range == 'weekly':
-            # Aggregating weekly income and expense data
-            income_query = db.session.query(
-                func.date_trunc('week', Category.date).label('week_start'),
-                func.sum(Category.amount).label('total_income')
-            ).filter(Category.user_id == user_id, Category.type == 'Income').group_by(func.date_trunc('week', Category.date)).all()
+        # Ensure all periods have data (fill gaps with 0)
+        all_periods = sorted(set(list(income_data.keys()) + list(expense_data.keys())))
+        for period in all_periods:
+            income_data.setdefault(period, 0)
+            expense_data.setdefault(period, 0)
 
-            expense_query = db.session.query(
-                func.date_trunc('week', Category.date).label('week_start'),
-                func.sum(Category.amount).label('total_expense')
-            ).filter(Category.user_id == user_id, Category.type == 'Expense').group_by(func.date_trunc('week', Category.date)).all()
+        # Sort by period
+        income_data = dict(sorted(income_data.items()))
+        expense_data = dict(sorted(expense_data.items()))
 
-            income_data = {str(week_start): total_income for week_start, total_income in income_query}
-            expense_data = {str(week_start): total_expense for week_start, total_expense in expense_query}
-
-        elif date_range == 'monthly':
-            # Aggregating monthly income and expense data
-            income_query = db.session.query(
-                func.date_trunc('month', Category.date).label('month_start'),
-                func.sum(Category.amount).label('total_income')
-            ).filter(Category.user_id == user_id, Category.type == 'Income').group_by(func.date_trunc('month', Category.date)).all()
-
-            expense_query = db.session.query(
-                func.date_trunc('month', Category.date).label('month_start'),
-                func.sum(Category.amount).label('total_expense')
-            ).filter(Category.user_id == user_id, Category.type == 'Expense').group_by(func.date_trunc('month', Category.date)).all()
-
-            income_data = {str(month_start): total_income for month_start, total_income in income_query}
-            expense_data = {str(month_start): total_expense for month_start, total_expense in expense_query}
-
-        # Create the analysis record
         analysis = Analysis(
             user_id=user_id,
-            date_range=date_range,
+            date_range=period_type,
+            period=f"{start_date.strftime('%Y-%m-%d')}_{end_date.strftime('%Y-%m-%d')}",
             income_data=income_data,
-            expense_data=expense_data
+            expense_data={'trend': expense_data, 'categories': category_data}
         )
 
         db.session.add(analysis)
         db.session.commit()
         return analysis
-    
+
+    def get_chart_data(self):
+        """Format data for all chart types"""
+        income_labels = list(self.income_data.keys())
+        income_values = list(self.income_data.values())
+        
+        expense_labels = list(self.expense_data['trend'].keys())
+        expense_values = list(self.expense_data['trend'].values())
+        
+        category_labels = list(self.expense_data['categories'].keys())
+        category_values = list(self.expense_data['categories'].values())
+        
+        # Net worth data (income - expenses)
+        net_worth_labels = income_labels  # Use income periods as base
+        net_worth_values = []
+        for period in net_worth_labels:
+            income = self.income_data.get(period, 0)
+            expense = self.expense_data['trend'].get(period, 0)
+            net_worth_values.append(income - expense)
+
+        return {
+            'income_trend': {
+                'labels': income_labels,
+                'data': income_values,
+                'total': sum(income_values)
+            },
+            'expense_trend': {
+                'labels': expense_labels,
+                'data': expense_values,
+                'total': sum(expense_values)
+            },
+            'category_breakdown': {
+                'labels': category_labels,
+                'data': category_values
+            },
+            'net_worth': {
+                'labels': net_worth_labels,
+                'data': net_worth_values
+            }
+        }
+    @classmethod
+    def get_chart_by_user(cls, user_id):
+        """Retrieve all analysis records for a user"""
+        return cls.query.filter_by(user_id=user_id).all()
 
 class Budget(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-    name = db.Column(db.String(100), nullable=False)
+    username = db.Column(db.String(80), db.ForeignKey('users.username'), nullable=False)
+    name = db.Column(db.String(100), nullable=True)
     amount = db.Column(db.Float, nullable=False)
+    spent_amount = db.Column(db.Float, default=0.0)
     category_id = db.Column(db.Integer, db.ForeignKey('category.id'))
 
     user = db.relationship('User', backref=db.backref('budgets', lazy=True))
@@ -233,9 +304,59 @@ class Budget(db.Model):
         self.amount = new_amount
         db.session.commit()
 
+    def get_remaining_budget(self):
+        """Calculate remaining budget for this category"""
+        # FIXED: Remove the broken user reference
+        total_expenses = db.session.query(db.func.sum(Record.total_expense)).filter(
+            Record.category_id == self.category_id,
+            Record.username == self.username  # Use self.username directly
+        ).scalar() 
 
+        if total_expenses is None:
+            total_expenses = 0.0
+        
+        return self.amount - total_expenses
+    
+    def get_spent_amount(self):
+        """Calculate how much has been spent from this budget"""
+        # FIXED: Use self.username directly instead of self.user.username
+        total_expenses = db.session.query(db.func.sum(Record.total_expense)).filter(
+            Record.category_id == self.category_id,
+            Record.username == self.username  # CHANGED
+        ).scalar()
+        
+        if total_expenses is None:
+            total_expenses = 0.0
+        
+        return total_expenses
+    
+    def get_percentage_used(self):
+        """Calculate percentage of budget used"""
+        if self.amount == 0:
+            return 0
+        return (self.get_spent_amount() / self.amount) * 100
 
+    def add_expense(self, amount):
+        """Add an expense to the spent amount"""
+        self.spent_amount += amount
+        db.session.commit()
 
+    def get_remaining_budget_simple(self):
+        """Simple calculation using spent_amount field"""
+        return self.amount - self.spent_amount
+    
+    def get_percentage_used_simple(self):
+        """Simple percentage calculation using spent_amount"""
+        if self.amount == 0:
+            return 0
+        return (self.spent_amount / self.amount) * 100
+
+    def refund_expense(self, amount):
+        """Refund an expense (subtract from spent_amount)"""
+        self.spent_amount -= amount
+        if self.spent_amount < 0:
+            self.spent_amount = 0
+        db.session.commit()
 
 class Account(db.Model):
     __tablename__ = 'accounts'
@@ -275,8 +396,6 @@ class Category(db.Model):
     name = db.Column(db.String(100), nullable=False)  # e.g., 'Salary', 'Education'
     type = db.Column(db.String(50), nullable=False)  # e.g., 'Income', 'Expense'
     amount = db.Column(db.Numeric(10,2), nullable=False, default=0)     # The amount for each income/expense
-    date = db.Column(db.Date, nullable=False)        # The date of income/expense
-   
     user = db.relationship('User', backref=db.backref('categories', lazy=True))
 
     @staticmethod
@@ -287,13 +406,15 @@ class Category(db.Model):
                            'Sport', 'Tax', 'Telephone', 'Transportation']
 
         categories = [
-            Category(user_id=user_id, name=name, type='Income') for name in default_income
+            Category(user_id=user_id, name=name, type='income') for name in default_income
         ] + [
-            Category(user_id=user_id, name=name, type='Expense') for name in default_expense
+            Category(user_id=user_id, name=name, type='expense') for name in default_expense
         ]
 
         db.session.bulk_save_objects(categories)
         db.session.commit()
+
+
 
 
 class Setting(db.Model):

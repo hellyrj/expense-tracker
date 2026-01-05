@@ -1,21 +1,243 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Account</title>
-</head>
-<body>
-    <h1>Edit Account</h1>
-    <form action="{{ url_for('account.edit_account', account_id=account.id) }}" method="POST">
-        <label for="account_type">Account Type:</label>
-        <input type="text" id="account_type" name="account_type" value="{{ account.account_type }}" required>
-        <br>
-        <label for="balance">Balance:</label>
-        <input type="number" id="balance" name="balance" step="0.01" value="{{ account.balance }}">
-        <br>
-        <button type="submit">Save Changes</button>
-    </form>
-    <a href="{{ url_for('account.list_accounts') }}">Back to Accounts</a>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Edit Account - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- Header Card -->
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header text-center py-3" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); border: none; border-radius: 8px 8px 0 0;">
+                    <h4 class="mb-0" style="color: #2c3e50;">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Edit Account
+                    </h4>
+                </div>
+                <div class="card-body text-center">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-bank me-1"></i>
+                        Update your account information
+                    </p>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <div class="content-card">
+                <div class="card-body p-4">
+                    <form action="{{ url_for('account.edit_account', account_id=account.id) }}" method="POST">
+                        <!-- Account Type Field -->
+                        <div class="mb-4">
+                            <label for="account_type" class="form-label fw-semibold" style="color: #2c3e50;">
+                                <i class="bi bi-credit-card me-1"></i>
+                                Account Type
+                            </label>
+                            <input type="text" 
+                                   id="account_type" 
+                                   name="account_type" 
+                                   value="{{ account.account_type }}" 
+                                   class="form-control form-control-lg py-2" 
+                                   required
+                                   placeholder="e.g., Checking, Savings, Credit Card"
+                                   style="border: 1px solid #98dfc7; border-radius: 8px;">
+                            <div class="form-text" style="color: #6c757d;">
+                                Enter the type of account (Checking, Savings, Credit Card, etc.)
+                            </div>
+                        </div>
+
+                        <!-- Balance Field -->
+                        <div class="mb-4">
+                            <label for="balance" class="form-label fw-semibold" style="color: #2c3e50;">
+                                <i class="bi bi-currency-dollar me-1"></i>
+                                Current Balance
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text" style="background: #dbfdff; border: 1px solid #98dfc7; color: #2c3e50;">$</span>
+                                <input type="number" 
+                                       id="balance" 
+                                       name="balance" 
+                                       step="0.01" 
+                                       value="{{ account.balance }}"
+                                       class="form-control form-control-lg py-2" 
+                                       placeholder="0.00"
+                                       style="border: 1px solid #98dfc7; border-radius: 0 8px 8px 0;">
+                            </div>
+                            <div class="form-text" style="color: #6c757d;">
+                                Enter the current balance of this account
+                            </div>
+                        </div>
+
+                        <!-- Current Balance Preview -->
+                        <div class="alert alert-info py-2 mb-4" style="background: #dbfdff; border: 1px solid #98dfc7; color: #2c3e50; border-radius: 8px;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">Current Balance:</span>
+                                <span class="fw-bold fs-5 {% if account.balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    ${{ "%.2f"|format(account.balance) }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{{ url_for('account.list_accounts') }}" class="btn me-md-2" 
+                               style="background: #f6e5f6; color: #2c3e50; border: 1px solid #f6e5f6; border-radius: 8px;">
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Back to Accounts
+                            </a>
+                            <button type="submit" class="btn" 
+                                    style="background: #98dfc7; color: #2c3e50; border: none; border-radius: 8px;">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Account Info Cards -->
+            <div class="row mt-4 text-center">
+                <div class="col-6">
+                    <div class="card border-0" style="background: #dbfdff; border-radius: 8px;">
+                        <div class="card-body py-3">
+                            <h6 class="card-title mb-1" style="color: #2c3e50;">
+                                <i class="bi bi-wallet2"></i>
+                            </h6>
+                            <p class="card-text fw-bold mb-0" style="color: #2c3e50;">
+                                {{ account.account_type }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0" style="background: #98dfc7; border-radius: 8px;">
+                        <div class="card-body py-3">
+                            <h6 class="card-title mb-1" style="color: #2c3e50;">
+                                <i class="bi bi-pencil"></i>
+                            </h6>
+                            <p class="card-text fw-bold mb-0" style="color: #2c3e50;">
+                                Editing
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .content-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border: none;
+    }
+    
+    .form-control:focus {
+        border-color: #98dfc7 !important;
+        box-shadow: 0 0 0 0.2rem rgba(152, 223, 199, 0.25);
+    }
+    
+    .input-group-text {
+        border-radius: 8px 0 0 8px !important;
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+        padding: 10px 20px;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .card {
+        transition: transform 0.3s ease;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.querySelector('form');
+        const accountTypeInput = document.getElementById('account_type');
+        const balanceInput = document.getElementById('balance');
+        
+        form.addEventListener('submit', function(e) {
+            const accountType = accountTypeInput.value.trim();
+            const balance = parseFloat(balanceInput.value);
+            
+            if (accountType.length < 2) {
+                e.preventDefault();
+                showAlert('Account type must be at least 2 characters long.', 'warning');
+                accountTypeInput.focus();
+                return;
+            }
+            
+            if (accountType.length > 50) {
+                e.preventDefault();
+                showAlert('Account type must be less than 50 characters.', 'warning');
+                accountTypeInput.focus();
+                return;
+            }
+            
+            if (isNaN(balance)) {
+                e.preventDefault();
+                showAlert('Please enter a valid balance amount.', 'warning');
+                balanceInput.focus();
+                return;
+            }
+        });
+        
+        function showAlert(message, type) {
+            // Remove existing alerts
+            const existingAlert = document.querySelector('.alert-dismissible');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+            
+            // Create new alert
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+            alertDiv.setAttribute('style', 'border: none; border-radius: 8px;');
+            alertDiv.innerHTML = `
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            form.insertBefore(alertDiv, form.firstChild);
+            
+            // Auto dismiss after 5 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+        
+        // Real-time balance formatting
+        balanceInput.addEventListener('input', function() {
+            // Format to 2 decimal places
+            let value = this.value;
+            if (value.includes('.')) {
+                const parts = value.split('.');
+                if (parts[1].length > 2) {
+                    this.value = parts[0] + '.' + parts[1].substring(0, 2);
+                }
+            }
+        });
+        
+        // Auto-format on blur
+        balanceInput.addEventListener('blur', function() {
+            if (this.value && !isNaN(this.value)) {
+                this.value = parseFloat(this.value).toFixed(2);
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,64 +1,680 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analysis Results</title>
-    <!-- Include a charting library, e.g., Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
-<body>
+{% extends "base.html" %}
 
-    <h1>Analysis for {{ date_range }} </h1>
+{% block title %}Financial Analysis Dashboard - Financial App{% endblock %}
 
-    <div>
-        <h2>Income</h2>
-        <ul>
-            {% for category, amount in income_data.items() %}
-                <li>{{ category }}: ${{ amount }}</li>
-            {% endfor %}
-        </ul>
+{% block content %}
+<div class="container-fluid">
+    <div class="dashboard">
+        <h1 class="h3 fw-bold text-primary mb-3">
+            <i class="bi bi-graph-up me-2"></i>Financial Analysis
+        </h1>
+        
+        <div class="period-selector mb-3" style="text-align: center;">
+            <button onclick="loadAnalysis('daily', event)" class="btn btn-sm btn-outline-primary">
+                Daily
+            </button>
+            <button onclick="loadAnalysis('weekly', event)" class="btn btn-sm btn-outline-primary">
+                Weekly
+            </button>
+            <button onclick="loadAnalysis('monthly', event)" class="btn btn-sm btn-outline-primary">
+                Monthly
+            </button>
+            <button onclick="loadAnalysis('yearly', event)" class="btn btn-sm btn-outline-primary">
+                Yearly
+            </button>
+        </div>
+
+        <div id="loading" class="loading" style="display: none; text-align: center; padding: 10px;">
+            <div class="spinner-border spinner-border-sm text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <small class="text-muted ms-2">Loading analysis...</small>
+        </div>
+
+        <div id="insights" class="mb-3" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);"></div>
+        
+        <!-- Main Comparison Chart -->
+        <div class="chart-card mb-3" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-bar-chart-line me-1"></i>Income vs Expenses Trend</h6>
+            <div style="height: 300px;">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="charts-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+            <div class="chart-card" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+                <h6 class="fw-bold text-success mb-2"><i class="bi bi-arrow-up-circle me-1"></i>Income Trend</h6>
+                <div style="height: 200px;">
+                    <canvas id="incomeChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+                <h6 class="fw-bold text-danger mb-2"><i class="bi bi-arrow-down-circle me-1"></i>Expense Trend</h6>
+                <div style="height: 200px;">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+                <h6 class="fw-bold text-info mb-2"><i class="bi bi-graph-up-arrow me-1"></i>Net Cash Flow</h6>
+                <div style="height: 200px;">
+                    <canvas id="cashFlowChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+                <h6 class="fw-bold text-warning mb-2"><i class="bi bi-pie-chart me-1"></i>Spending by Category</h6>
+                <div style="height: 200px; position: relative;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+                <div id="categoryLegend" class="mt-2 text-center" style="font-size: 0.7rem;"></div>
+            </div>
+        </div>
+
+        <!-- AI Insights Section -->
+        <div class="ai-insights-card" style="background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,0.1);">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0"><i class="bi bi-robot me-1"></i>AI Insights</h6>
+                <div>
+                    <small id="aiStatus" class="text-muted me-2">Powered by AI</small>
+                    <button onclick="refreshAIInsights()" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="aiInsights" style="min-height: 60px;">
+                <div class="text-center py-2">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <small class="text-muted">Analyzing data...</small>
+                </div>
+            </div>
+        </div>
     </div>
+</div>
+{% endblock %}
 
-    <div>
-        <h2>Expense</h2>
-        <ul>
-            {% for category, amount in expense_data.items() %}
-                <li>{{ category }}: ${{ amount }}</li>
-            {% endfor %}
-        </ul>
-    </div>
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let incomeChart, expenseChart, cashFlowChart, categoryChart, comparisonChart;
+    let currentPeriod = 'daily';
 
-    <!-- Optional: Display a chart -->
-    <canvas id="analysisChart" width="400" height="200"></canvas>
-    <script>
-        const incomeData = JSON.{{ income_data | tojson }};
-        const expenseData = {{ expense_data | tojson }};
+    // Modern chart colors
+    const colors = {
+        income: {
+            gradient: 'rgba(40, 167, 69, 0.3)',
+            border: 'rgba(40, 167, 69, 1)',
+            solid: 'rgba(40, 167, 69, 0.8)'
+        },
+        expense: {
+            gradient: 'rgba(220, 53, 69, 0.3)',
+            border: 'rgba(220, 53, 69, 1)',
+            solid: 'rgba(220, 53, 69, 0.8)'
+        },
+        cashFlow: {
+            positive: 'rgba(23, 162, 184, 0.8)',
+            negative: 'rgba(253, 126, 20, 0.8)',
+            border: 'rgba(23, 162, 184, 1)'
+        },
+        comparison: {
+            income: 'rgba(40, 167, 69, 0.7)',
+            expense: 'rgba(220, 53, 69, 0.7)',
+            net: 'rgba(23, 162, 184, 0.7)'
+        }
+    };
 
-        const chartData = {
-            labels: Object.keys(incomeData),
-            datasets: [
-                {
-                    label: 'Income',
-                    data: Object.values(incomeData),
-                    borderColor: 'green',
-                    fill: false
-                },
-                {
-                    label: 'Expense',
-                    data: Object.values(expenseData),
-                    borderColor: 'red',
-                    fill: false
+    async function loadAnalysis(period, event = null) {
+        currentPeriod = period;
+        
+        // Update active button if event is provided
+        if (event) {
+            document.querySelectorAll('.period-selector button').forEach(btn => {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-primary');
+            });
+            event.target.classList.remove('btn-outline-primary');
+            event.target.classList.add('btn-primary');
+        } else {
+            // For initial load, set daily as active
+            document.querySelectorAll('.period-selector button').forEach(btn => {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-primary');
+                if (btn.textContent.includes('Daily')) {
+                    btn.classList.remove('btn-outline-primary');
+                    btn.classList.add('btn-primary');
                 }
-            ]
-        };
+            });
+        }
+        
+        // Show loading
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('insights').innerHTML = '';
 
-        const ctx = document.getElementById('analysisChart').getContext('2d');
-        new Chart(ctx, {
+        try {
+            const response = await fetch(`/analysis/api/analysis/${period}`);
+            const result = await response.json();
+            
+            if (result.success) {
+                updateInsights(result.data);
+                updateCharts(result.data, period);
+            } else {
+                showError(result.error);
+            }
+        } catch (error) {
+            console.error('Error loading analysis:', error);
+            showError('Failed to load analysis data: ' + error.message);
+        } finally {
+            document.getElementById('loading').style.display = 'none';
+        }
+    }
+
+    function updateInsights(data) {
+        const totalIncome = data.income_trend.total;
+        const totalExpenses = data.expense_trend.total;
+        const netSavings = totalIncome - totalExpenses;
+        const savingsRate = totalIncome > 0 ? (netSavings / totalIncome * 100) : 0;
+
+        // Find top spending category
+        const categoryData = data.category_breakdown;
+        let topCategory = null;
+        if (categoryData.labels.length > 0) {
+            const maxIndex = categoryData.data.indexOf(Math.max(...categoryData.data));
+            topCategory = {
+                name: categoryData.labels[maxIndex],
+                amount: categoryData.data[maxIndex]
+            };
+        }
+
+        document.getElementById('insights').innerHTML = `
+            <div class="row text-center g-2">
+                <div class="col-3">
+                    <div class="p-2 border rounded bg-success bg-opacity-10">
+                        <small class="text-muted d-block">Total Income</small>
+                        <strong class="text-success fs-6">$${totalIncome.toLocaleString()}</strong>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 border rounded bg-danger bg-opacity-10">
+                        <small class="text-muted d-block">Total Expenses</small>
+                        <strong class="text-danger fs-6">$${totalExpenses.toLocaleString()}</strong>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 border rounded ${netSavings >= 0 ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10'}">
+                        <small class="text-muted d-block">Net Savings</small>
+                        <strong class="${netSavings >= 0 ? 'text-success' : 'text-danger'} fs-6">$${netSavings.toLocaleString()}</strong>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="p-2 border rounded bg-info bg-opacity-10">
+                        <small class="text-muted d-block">Savings Rate</small>
+                        <strong class="${savingsRate >= 0 ? 'text-info' : 'text-danger'} fs-6">${savingsRate.toFixed(1)}%</strong>
+                    </div>
+                </div>
+            </div>
+            ${topCategory ? `
+                <div class="mt-2 p-2 bg-warning bg-opacity-10 rounded border border-warning">
+                    <small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Highest Spending: <strong>${topCategory.name}</strong> ($${topCategory.amount.toLocaleString()})</small>
+                </div>
+            ` : ''}
+        `;
+    }
+
+    function updateCharts(data, period) {
+        destroyCharts();
+        createComparisonChart(data.income_trend, data.expense_trend, period);
+        createIncomeChart(data.income_trend, period);
+        createExpenseChart(data.expense_trend, period);
+        createCashFlowChart(data.income_trend, data.expense_trend, period);
+        createCategoryChart(data.category_breakdown);
+    }
+
+    // Create main comparison chart as area chart
+    function createComparisonChart(incomeData, expenseData, period) {
+        const ctx = document.getElementById('comparisonChart').getContext('2d');
+        
+        // Calculate net values
+        const netData = incomeData.data.map((income, index) => income - expenseData.data[index]);
+        
+        comparisonChart = new Chart(ctx, {
             type: 'line',
-            data: chartData
+            data: {
+                labels: incomeData.labels,
+                datasets: [
+                    {
+                        label: 'Income',
+                        data: incomeData.data,
+                        borderColor: colors.income.border,
+                        backgroundColor: colors.income.gradient,
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 2,
+                        pointBackgroundColor: colors.income.solid,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Expenses',
+                        data: expenseData.data,
+                        borderColor: colors.expense.border,
+                        backgroundColor: colors.expense.gradient,
+                        tension: 0.4,
+                        fill: true,
+                        borderWidth: 2,
+                        pointBackgroundColor: colors.expense.solid,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Net',
+                        data: netData,
+                        borderColor: colors.cashFlow.border,
+                        backgroundColor: 'transparent',
+                        tension: 0.4,
+                        fill: false,
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointBackgroundColor: colors.cashFlow.border,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: { size: 11 },
+                            usePointStyle: true,
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        padding: 10,
+                        titleFont: { size: 11 },
+                        bodyFont: { size: 11 },
+                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                        titleColor: '#333',
+                        bodyColor: '#666',
+                        borderColor: 'rgba(0, 0, 0, 0.1)',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { 
+                            color: 'rgba(0,0,0,0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return '$' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { 
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { size: 10 },
+                            maxRotation: 45
+                        }
+                    }
+                },
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                }
+            }
         });
-    </script>
+    }
 
-</body>
-</html>
+    function createIncomeChart(incomeData, period) {
+        const ctx = document.getElementById('incomeChart').getContext('2d');
+        incomeChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: incomeData.labels,
+                datasets: [{
+                    label: 'Income',
+                    data: incomeData.data,
+                    borderColor: colors.income.border,
+                    backgroundColor: colors.income.gradient,
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        padding: 8,
+                        titleFont: { size: 10 },
+                        bodyFont: { size: 10 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            font: { size: 9 },
+                            callback: function(value) {
+                                return '$' + value;
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 9 },
+                            maxRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createExpenseChart(expenseData, period) {
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        expenseChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: expenseData.labels,
+                datasets: [{
+                    label: 'Expenses',
+                    data: expenseData.data,
+                    borderColor: colors.expense.border,
+                    backgroundColor: colors.expense.gradient,
+                    tension: 0.4,
+                    fill: true,
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        padding: 8,
+                        titleFont: { size: 10 },
+                        bodyFont: { size: 10 }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            font: { size: 9 },
+                            callback: function(value) {
+                                return '$' + value;
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 9 },
+                            maxRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createCashFlowChart(incomeData, expenseData, period) {
+        const ctx = document.getElementById('cashFlowChart').getContext('2d');
+        
+        // Calculate net cash flow
+        const cashFlowData = incomeData.data.map((income, index) => income - expenseData.data[index]);
+        
+        cashFlowChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: incomeData.labels,
+                datasets: [{
+                    label: 'Cash Flow',
+                    data: cashFlowData,
+                    backgroundColor: cashFlowData.map(value => 
+                        value >= 0 ? colors.cashFlow.positive : colors.cashFlow.negative
+                    ),
+                    borderWidth: 0,
+                    borderRadius: 3,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        padding: 8,
+                        titleFont: { size: 10 },
+                        bodyFont: { size: 10 }
+                    }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(0,0,0,0.05)' },
+                        ticks: {
+                            font: { size: 9 },
+                            callback: function(value) {
+                                return '$' + value;
+                            }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 9 },
+                            maxRotation: 45
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    function createCategoryChart(categoryData) {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        
+        // Modern color palette
+        const backgroundColors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
+            '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
+            '#F8C471', '#82E0AA', '#F1948A', '#85C1E9', '#D7BDE2'
+        ];
+
+        categoryChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: categoryData.labels,
+                datasets: [{
+                    data: categoryData.data,
+                    backgroundColor: backgroundColors.slice(0, categoryData.labels.length),
+                    borderWidth: 2,
+                    borderColor: '#fff',
+                    hoverOffset: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: { 
+                        display: false
+                    },
+                    tooltip: {
+                        padding: 10,
+                        titleFont: { size: 11 },
+                        bodyFont: { size: 11 },
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = Math.round((value / total) * 100);
+                                return `${label}: $${value.toLocaleString()} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Create custom legend
+        updateCategoryLegend(categoryData.labels, backgroundColors, categoryData.data);
+    }
+
+    function updateCategoryLegend(labels, colors, data) {
+        const legendContainer = document.getElementById('categoryLegend');
+        const total = data.reduce((sum, value) => sum + value, 0);
+        
+        legendContainer.innerHTML = '';
+        
+        labels.forEach((label, index) => {
+            const percentage = Math.round((data[index] / total) * 100);
+            const legendItem = document.createElement('div');
+            legendItem.className = 'd-inline-block text-start me-3 mb-1';
+            legendItem.style.minWidth = '120px';
+            legendItem.innerHTML = `
+                <div class="d-flex align-items-center">
+                    <span class="d-inline-block me-2" style="width: 12px; height: 12px; background-color: ${colors[index]}; border-radius: 2px;"></span>
+                    <div class="flex-fill">
+                        <small class="d-block fw-bold">${label}</small>
+                        <small class="text-muted">${percentage}% ($${data[index].toLocaleString()})</small>
+                    </div>
+                </div>
+            `;
+            legendContainer.appendChild(legendItem);
+        });
+    }
+
+    function destroyCharts() {
+        if (incomeChart) incomeChart.destroy();
+        if (expenseChart) expenseChart.destroy();
+        if (cashFlowChart) cashFlowChart.destroy();
+        if (categoryChart) categoryChart.destroy();
+        if (comparisonChart) comparisonChart.destroy();
+    }
+
+    function showError(message) {
+        document.getElementById('insights').innerHTML = `
+            <div class="alert alert-danger alert-sm py-2">
+                <small><i class="bi bi-exclamation-triangle me-1"></i>${message}</small>
+            </div>
+        `;
+    }
+
+    async function loadAIInsights() {
+        const container = document.getElementById('aiInsights');
+        container.innerHTML = `
+            <div class="text-center py-2">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <small class="text-muted">AI analyzing...</small>
+            </div>
+        `;
+        
+        try {
+            const response = await fetch('/analysis/api/ai-insights');
+            const result = await response.json();
+            
+            if (result.success) {
+                displayAIInsights(result.insights);
+                document.getElementById('aiStatus').textContent = result.source || 'AI Analysis';
+            } else {
+                showAIError(result.error);
+            }
+        } catch (error) {
+            showAIError('AI service unavailable');
+        }
+    }
+
+    function refreshAIInsights() {
+        loadAIInsights();
+    }
+
+    function showAIError(message) {
+        document.getElementById('aiInsights').innerHTML = `
+            <div class="alert alert-info alert-sm py-2">
+                <small>${message}</small>
+            </div>
+        `;
+    }
+
+    function displayAIInsights(insights) {
+        document.getElementById('aiInsights').innerHTML = `
+            <div class="alert alert-info alert-sm py-2">
+                <small>${insights}</small>
+            </div>
+        `;
+    }
+
+    // Load initial data when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadAnalysis('daily');
+        loadAIInsights();
+    });
+</script>
+
+<style>
+    .alert-sm {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        margin-bottom: 0;
+    }
+    
+    .chart-card h6 {
+        font-size: 0.875rem;
+    }
+    
+    #categoryLegend {
+        max-height: 100px;
+        overflow-y: auto;
+        padding: 5px;
+    }
+    
+    .chart-card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .chart-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
+    }
+</style>
+{% endblock %}

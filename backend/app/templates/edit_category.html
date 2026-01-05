@@ -1,13 +1,214 @@
 {% extends 'base.html' %}
 
+{% block title %}Edit Category - Financial App{% endblock %}
+
 {% block content %}
-<div class="container">
-    <h1>Edit Category</h1>
-    <form action="{{ url_for('categories.edit_category', category_id=category.id) }}" method="POST">
-        <label for="name">Category Name:</label>
-        <input type="text" id="name" name="name" value="{{ category.name }}" required>
-        <button type="submit">Save Changes</button>
-    </form>
-    <a href="{{ url_for('categories.categories_page') }}">Cancel</a>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- Header Card -->
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header text-center py-3" style="background: linear-gradient(135deg, #98dfc7 0%, #dbfdff 100%); border: none; border-radius: 8px 8px 0 0;">
+                    <h4 class="mb-0" style="color: #2c3e50;">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Edit Category
+                    </h4>
+                </div>
+                <div class="card-body text-center">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-tag me-1"></i>
+                        Update your category information
+                    </p>
+                </div>
+            </div>
+
+            <!-- Edit Form -->
+            <div class="content-card">
+                <div class="card-body p-4">
+                    <form action="{{ url_for('categories.edit_category', category_id=category.id) }}" method="POST">
+                        <!-- Category Name Field -->
+                        <div class="mb-4">
+                            <label for="name" class="form-label fw-semibold" style="color: #2c3e50;">
+                                <i class="bi bi-tag me-1"></i>
+                                Category Name
+                            </label>
+                            <input type="text" 
+                                   id="name" 
+                                   name="name" 
+                                   value="{{ category.name }}" 
+                                   class="form-control form-control-lg py-2" 
+                                   required
+                                   placeholder="Enter category name"
+                                   style="border: 1px solid #98dfc7; border-radius: 8px;">
+                            <div class="form-text" style="color: #6c757d;">
+                                Enter a descriptive name for your category
+                            </div>
+                        </div>
+
+                        <!-- Current Category Info -->
+                        <div class="alert alert-info py-2 mb-4" style="background: #dbfdff; border: 1px solid #98dfc7; color: #2c3e50; border-radius: 8px;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">Current Type:</span>
+                                <span class="badge" style="background: #98dfc7; color: #2c3e50;">
+                                    <i class="bi bi-arrow-{{ 'up' if category.type == 'Income' else 'down' }}-circle me-1"></i>
+                                    {{ category.type }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                            <a href="{{ url_for('categories.categories_page') }}" class="btn me-md-2" 
+                               style="background: #f6e5f6; color: #2c3e50; border: 1px solid #f6e5f6; border-radius: 8px;">
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn" 
+                                    style="background: #98dfc7; color: #2c3e50; border: none; border-radius: 8px;">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row mt-4 text-center">
+                <div class="col-6">
+                    <div class="card border-0" style="background: #dbfdff; border-radius: 8px;">
+                        <div class="card-body py-3">
+                            <h6 class="card-title mb-1" style="color: #2c3e50;">
+                                <i class="bi bi-tags"></i>
+                            </h6>
+                            <p class="card-text fw-bold mb-0" style="color: #2c3e50;">
+                                {{ category.type }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card border-0" style="background: #98dfc7; border-radius: 8px;">
+                        <div class="card-body py-3">
+                            <h6 class="card-title mb-1" style="color: #2c3e50;">
+                                <i class="bi bi-pencil"></i>
+                            </h6>
+                            <p class="card-text fw-bold mb-0" style="color: #2c3e50;">
+                                Editing
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<style>
+    .content-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border: none;
+    }
+    
+    .form-control:focus {
+        border-color: #98dfc7 !important;
+        box-shadow: 0 0 0 0.2rem rgba(152, 223, 199, 0.25);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+        padding: 10px 20px;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .card {
+        transition: transform 0.3s ease;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.querySelector('form');
+        const categoryInput = document.getElementById('name');
+        
+        form.addEventListener('submit', function(e) {
+            const categoryName = categoryInput.value.trim();
+            
+            if (categoryName.length < 2) {
+                e.preventDefault();
+                showAlert('Category name must be at least 2 characters long.', 'warning');
+                categoryInput.focus();
+                return;
+            }
+            
+            if (categoryName.length > 50) {
+                e.preventDefault();
+                showAlert('Category name must be less than 50 characters.', 'warning');
+                categoryInput.focus();
+                return;
+            }
+        });
+        
+        function showAlert(message, type) {
+            // Remove existing alerts
+            const existingAlert = document.querySelector('.alert-dismissible');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+            
+            // Create new alert
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+            alertDiv.setAttribute('style', 'border: none; border-radius: 8px;');
+            alertDiv.innerHTML = `
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            form.insertBefore(alertDiv, form.firstChild);
+            
+            // Auto dismiss after 5 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+        
+        // Real-time character count
+        const charCount = document.createElement('div');
+        charCount.className = 'form-text';
+        charCount.style.color = '#6c757d';
+        charCount.style.textAlign = 'right';
+        charCount.style.fontSize = '0.8rem';
+        categoryInput.parentNode.appendChild(charCount);
+        
+        function updateCharCount() {
+            const length = categoryInput.value.length;
+            charCount.textContent = `${length}/50 characters`;
+            
+            if (length > 45) {
+                charCount.style.color = '#dc3545';
+            } else if (length > 35) {
+                charCount.style.color = '#fd7e14';
+            } else {
+                charCount.style.color = '#6c757d';
+            }
+        }
+        
+        categoryInput.addEventListener('input', updateCharCount);
+        updateCharCount(); // Initial call
+    });
+</script>
 {% endblock %}

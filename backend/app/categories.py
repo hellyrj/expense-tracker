@@ -9,8 +9,8 @@ categories_bp = Blueprint('categories', __name__)
 @login_required
 def categories_page():
     # Fetch categories only once
-    income_categories = Category.query.filter_by(user_id=current_user.id, type='Income').distinct().all()
-    expense_categories = Category.query.filter_by(user_id=current_user.id, type='Expense').distinct().all()
+    income_categories = Category.query.filter_by(user_id=current_user.id, type='income').distinct().all()
+    expense_categories = Category.query.filter_by(user_id=current_user.id, type='expense').distinct().all()
 
     # Pass the distinct categories to the template
     return render_template(
@@ -23,9 +23,9 @@ def categories_page():
 # Route for the categories page
 @categories_bp.route('/categories', methods=['GET'])
 def get_categories():
-    # Fetch all categories for the logged-in user, categorized by type (Income/Expense)
-    income_categories = Category.query.filter_by(user_id=current_user.id, type='Income').all()
-    expense_categories = Category.query.filter_by(user_id=current_user.id, type='Expense').all()
+    # Fetch all categories for the logged-in user, categorized by type (income/expense)
+    income_categories = Category.query.filter_by(user_id=current_user.id, type='income').all()
+    expense_categories = Category.query.filter_by(user_id=current_user.id, type='expense').all()
 
     # Pass the categories to the template
     return render_template('categories.html', income_categories=income_categories, expense_categories=expense_categories)
@@ -39,7 +39,7 @@ def add_category():
     name = request.form.get('name')
     type = request.form.get('type')
 
-    if type not in ['Income', 'Expense']:
+    if type not in ['income', 'expense']:
         
          flash('Invalid category type', 'error')
          return redirect(url_for('categories.categories_page'))

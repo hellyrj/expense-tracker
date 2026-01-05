@@ -20,11 +20,15 @@ def create_app():
     db.init_app(app)
     bcrypt.init_app(app)
     login_manager.init_app(app)
+
+    # Add this after initializing login_manager
+    login_manager.login_view = 'auth.login'  # This tells Flask-Login where to redirect unauthorized users
+    login_manager.login_message = 'Please log in to access this page.'
     migrate.init_app(app, db)  # Initialize migrate with app and db
 
     # Import and register blueprints (routes) here to avoid circular import
     from .dashboard import dashboard_routes
-    app.register_blueprint(dashboard_routes, url_prefix='/')
+    app.register_blueprint(dashboard_routes, url_prefix='/dashboard')
 
     # Register authentication routes 
     from .authentication import bp as auth_bp, main
@@ -43,6 +47,10 @@ def create_app():
 
     from .budget import budgets_bp
     app.register_blueprint(budgets_bp)
+
+    # Add this to your __init__.py
+    from .analysis import analysis_bp
+    app.register_blueprint(analysis_bp, url_prefix='/analysis')
 
     app.config['DEBUG'] = True  # Enable debug mode
 

@@ -6,15 +6,14 @@ from flask_login import login_required , current_user
 
 from app.utils import fetch_currencies
 from .models import Account, Category, Setting, db, User
-
-#dashboard_bp = Blueprint('dashboard', __name__, url_prefix='/dashboard')
+from app import bcrypt
 
 bp = Blueprint('auth' , __name__, url_prefix='/auth')
 main = Blueprint('main', __name__)
 
 @main.route('/')
 def index():
-     return "<p>test one </p>"
+     return render_template('index.html')
 
 
 @bp.route('/register', methods=['GET', 'POST'])# those methods are built-in http request methods that are part of the http protocol
@@ -45,47 +44,19 @@ def register():
         db.session.add(user)
         db.session.commit()
 
-
         # Create default accounts for the user
-        default_account_types = ['Cash', 'Card (Visa)', 'Savings']
-        for account_type in default_account_types:
-            default_account = Account(
-                user_id= user.id,
-                account_type=account_type,
-                balance=0.0
-            )
-            db.session.add(default_account)
-        db.session.commit()
+        Account.create_default_accounts(user.id)
+
+        # Create default categories for the user
+        Category.create_default_categories(user.id)
 
         # Create default settings for the user
         default_setting = Setting(user_id=user.id, currency=currency)
         db.session.add(default_setting)
-
-
-        
-        # Create default income and expense categories for the new user
-        income_categories = ['Awards', 'Coupons', 'Grants', 'Lottery', 'Refunds', 'Rental', 'Salary', 'Sale']
-        expense_categories = ['Beauty', 'Baby', 'Car Bills', 'Clothing', 'Education', 'Electronics', 'Health', 'Food', 'Entertainment', 'Home', 'Shopping', 'Social', 'Sport', 'Tax', 'Telephone', 'Transportation']
-
-        for name in income_categories:
-            income_category = Category(user_id=user.id, name=name, type='Income')
-            db.session.add(income_category)
-
-        for name in expense_categories:
-            expense_category = Category(user_id=user.id, name=name, type='Expense')
-            db.session.add(expense_category)
-
-        # Commit the transaction to save the user and categories
         db.session.commit()
-        flash('Account created successfully', 'success')
-         # Fetch currencies dynamically using an API
-       # currency = fetch_currencies()  # Fetch list of currencies
-       # return render_template('register.html', currency=currency)
-        return redirect(url_for('auth.login'))
-  
-    # Define currency for the GET request (could be a default or fetched dynamically)
-   # currency = "USD"  # Set a default currency if necessary
-   # return render_template('register.html', currency=currency)
+
+        redirect(url_for('auth.login'))
+
     currencies = fetch_currencies()  # Replace with a list if `fetch_currencies()` is not implemented
     return render_template('register.html', currencies=currencies)
 
@@ -99,10 +70,9 @@ def login():
 
         if user and user.check_password(password):
             login_user(user)
-            flash('Login successful', 'success')
-            return redirect(url_for('dashboard_routes.dashboard'))  # Change 'dashboard' to your actual route
+            return redirect(url_for('dashboard_routes.dashboard'))  
         else:
-            flash('Invalid credentials', 'danger')
+            return redirect(url_for('auth.login'))
 
     return render_template('login.html')
 
@@ -110,8 +80,7 @@ def login():
 def logout():
     logout_user()
     session.clear
-    flash('You have been logged out', 'success')
-    return redirect(url_for('auth.login'))
+    return render_template('index.html')
 
 @login_required
 @bp.route('/profile', methods=['GET', 'POST'])
@@ -128,7 +97,6 @@ def settings():
         new_currency = request.form['currency']
         user_setting.currency = new_currency
         db.session.commit()
-        flash('Currency updated successfully', 'success')
         return redirect(url_for('auth.settings'))
 
     # Fetch currencies dynamically

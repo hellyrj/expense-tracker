@@ -25,7 +25,12 @@ def add_record():
             record_type = request.form.get('type')  # 'income' or 'expense'
             account_id = int(request.form.get('account_id'))
             category_id = int(request.form.get('category_id'))
-            amount = float(request.form.get('amount', 0.0))
+            raw_amount = request.form.get('amount')
+            try:
+               amount = float(raw_amount) if raw_amount else 0.0
+            except ValueError:
+               amount = 0.0
+
             description = request.form.get('description', '')
             date_range = request.form.get('date_range', datetime.now().strftime('%Y-%m-%d'))
 
@@ -49,9 +54,7 @@ def add_record():
                 record.description = description
                 record.date_range = date_range
                 
-               
-                
-                  # Validate the record
+                # Validate the record
                 try:
                     Record.validate_record(record)
                     db.session.commit()
@@ -73,6 +76,26 @@ def add_record():
                     date_range=date_range,
                 )
                 db.session.add(new_record)
+                
+                # BUDGET INTEGRATION: Check if this is an expense and there's a budget for this category
+                if record_type == 'expense' and amount > 0:
+                    # Import Budget model here to avoid circular imports
+                    from .models import Budget
+                    
+                    budget = Budget.query.filter_by(
+                        username=current_user.username,  
+                        category_id=category_id
+                    ).first() 
+                    
+
+                    if budget:
+                        budget.add_expense(amount)
+
+                        remaining = budget.get_remaining_budget_simple()
+                        if remaining < 0:
+                            flash('Warning: You have exceeded your budget for this category!', 'warning')
+                        else:
+                            flash(f'${amount:.2f} deducted from your budget. Remaining: ${remaining:.2f}', 'success')
                 db.session.commit()
                 flash('Record added successfully!', 'success')
                 return redirect(url_for('record.get_records'))
@@ -94,7 +117,6 @@ def add_record():
     except Exception as e:
         flash(f"Error adding record: {str(e)}", 'danger')
         return redirect(url_for('record.get_records'))
-
 
 
 
@@ -134,6 +156,19 @@ def delete_record(record_id):
         if record.username != current_user.username:
             flash("You are not authorized to delete this record.", "danger")
             return redirect(url_for('record.get_records'))
+        
+               # BUDGET INTEGRATION: Refund the amount if it was an expense with a budget
+        if record.total_expense > 0:
+            from .models import Budget
+            budget = Budget.query.filter_by(
+                username=current_user.username,
+                category_id=record.category_id
+            ).first()
+            
+            if budget:
+                # Subtract the expense amount from spent_amount
+                budget.refund_expense(record.total_expense)
+                flash(f'Budget for {budget.name} refunded by ${record.total_expense:.2f}', 'success')
         
         # Delete the record
         db.session.delete(record)

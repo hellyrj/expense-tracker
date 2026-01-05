@@ -4,3 +4,7 @@ Flask-Login
 python-dotenv
 Flask-Migrate
 Werkzeug
+flask-bcrypt
+pymysql
+requests
+psycopg2-binary

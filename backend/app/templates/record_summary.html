@@ -1,15 +1,66 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Record Summary</title>
-</head>
-<body>
-    <h1>Record Summary</h1>
-    <p><strong>Date Range:</strong> {{ summary.date_range }}</p>
-    <p><strong>Total Income:</strong> {{ summary.total_income }}</p>
-    <p><strong>Total Expense:</strong> {{ summary.total_expense }}</p>
-    <p>Net Balance: {{ summary.net_balance }}</p>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Record Summary - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="h4 fw-bold mb-4" style="color: #2c3e50;">
+        <i class="bi bi-graph-up me-2"></i>Financial Summary
+    </h2>
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert" style="border: none; border-radius: 8px;">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    {% if summary %}
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="content-card" style="background: linear-gradient(135deg, #98dfc7 0%, #28a745 100%); color: white; border-radius: 12px;">
+                <div class="card-header d-flex align-items-center" style="background: transparent; border: none; padding: 15px 20px;">
+                    <i class="bi bi-arrow-down-circle me-2"></i>Total Income
+                </div>
+                <div class="card-body" style="padding: 20px;">
+                    <h5 class="card-title mb-0" style="font-size: 1.5rem;">${{ "%.2f"|format(summary.total_income) }}</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="content-card" style="background: linear-gradient(135deg, #f6e5f6 0%, #dc3545 100%); color: white; border-radius: 12px;">
+                <div class="card-header d-flex align-items-center" style="background: transparent; border: none; padding: 15px 20px;">
+                    <i class="bi bi-arrow-up-circle me-2"></i>Total Expenses
+                </div>
+                <div class="card-body" style="padding: 20px;">
+                    <h5 class="card-title mb-0" style="font-size: 1.5rem;">${{ "%.2f"|format(summary.total_expenses if summary.total_expenses is defined else summary.total_expense) }}</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="content-card" style="background: linear-gradient(135deg, #dbfdff 0%, {% if (summary.net_balance if summary.net_balance is defined else summary.net_balance) >= 0 %}#007bff{% else %}#ffc107{% endif %} 100%); color: white; border-radius: 12px;">
+                <div class="card-header d-flex align-items-center" style="background: transparent; border: none; padding: 15px 20px;">
+                    <i class="bi bi-piggy-bank me-2"></i>Net Balance
+                </div>
+                <div class="card-body" style="padding: 20px;">
+                    <h5 class="card-title mb-0" style="font-size: 1.5rem;">${{ "%.2f"|format(summary.net_balance if summary.net_balance is defined else summary.net_balance) }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <a href="{{ url_for('record.get_records') }}" class="btn" style="background: #dbfdff; color: #2c3e50; border: 1px solid #dbfdff; border-radius: 8px;">
+            <i class="bi bi-list-ul me-1"></i>View All Records
+        </a>
+        <a href="{{ url_for('record.add_record') }}" class="btn" style="background: #98dfc7; color: #2c3e50; border: 1px solid #98dfc7; border-radius: 8px;">
+            <i class="bi bi-plus-circle me-1"></i>Add New Record
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

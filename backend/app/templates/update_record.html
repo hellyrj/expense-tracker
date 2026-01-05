@@ -3,23 +3,230 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Update Record</title>
+    <title>Update Record - Financial App</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .form-container {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .btn-gradient:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            color: white;
+            transform: translateY(-1px);
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        .back-link {
+            transition: all 0.3s ease;
+        }
+        .back-link:hover {
+            transform: translateX(-3px);
+        }
+        .currency-input {
+            position: relative;
+        }
+        .currency-input:before {
+            content: '$';
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            font-weight: 500;
+            z-index: 10;
+        }
+        .currency-input input {
+            padding-left: 30px;
+        }
+    </style>
 </head>
-<body>
-    <h1>Update Record for {{ record.date_range }}</h1>
-    <form method="POST">
-        <div>
-            <label for="total_income">Total Income:</label>
-            <input type="number" id="total_income" name="total_income" value="{{ record.total_income }}" step="0.01" required>
+<body class="bg-light">
+    <div class="container py-5">
+        <div class="form-container">
+            <!-- Header Card -->
+            <div class="card shadow-sm mb-4 border-0">
+                <div class="card-header text-center py-3 border-0 rounded-top">
+                    <h4 class="mb-0">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Update Financial Record
+                    </h4>
+                </div>
+                <div class="card-body text-center">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-calendar-range me-1"></i>
+                        {{ record.date_range }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Update Form -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form method="POST">
+                        <!-- Total Income Field -->
+                        <div class="mb-4">
+                            <label for="total_income" class="form-label fw-semibold text-success">
+                                <i class="bi bi-arrow-up-circle me-1"></i>
+                                Total Income
+                            </label>
+                            <div class="currency-input">
+                                <input type="number" 
+                                       id="total_income" 
+                                       name="total_income" 
+                                       value="{{ record.total_income }}" 
+                                       step="0.01" 
+                                       class="form-control form-control-lg py-2" 
+                                       required
+                                       placeholder="0.00">
+                            </div>
+                            <div class="form-text text-muted">
+                                Enter the total income for this period
+                            </div>
+                        </div>
+
+                        <!-- Total Expense Field -->
+                        <div class="mb-4">
+                            <label for="total_expense" class="form-label fw-semibold text-danger">
+                                <i class="bi bi-arrow-down-circle me-1"></i>
+                                Total Expenses
+                            </label>
+                            <div class="currency-input">
+                                <input type="number" 
+                                       id="total_expense" 
+                                       name="total_expense" 
+                                       value="{{ record.total_expense }}" 
+                                       step="0.01" 
+                                       class="form-control form-control-lg py-2" 
+                                       required
+                                       placeholder="0.00">
+                            </div>
+                            <div class="form-text text-muted">
+                                Enter the total expenses for this period
+                            </div>
+                        </div>
+
+                        <!-- Net Amount Preview -->
+                        <div class="alert alert-info py-2 mb-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">Net Amount:</span>
+                                <span class="fw-bold fs-5" id="netAmountPreview">
+                                    ${{ "%.2f"|format(record.total_income - record.total_expense) }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('record.get_records') }}" class="btn btn-outline-secondary me-md-2 back-link">
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Back to Records
+                            </a>
+                            <button type="submit" class="btn btn-gradient px-4">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Update Record
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="row mt-4 text-center">
+                <div class="col-6">
+                    <div class="card bg-success bg-opacity-10 border-0">
+                        <div class="card-body py-3">
+                            <h6 class="card-title text-success mb-1">
+                                <i class="bi bi-arrow-up-short"></i>
+                                Income
+                            </h6>
+                            <p class="card-text fw-bold text-success mb-0">
+                                ${{ "%.2f"|format(record.total_income) }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card bg-danger bg-opacity-10 border-0">
+                        <div class="card-body py-3">
+                            <h6 class="card-title text-danger mb-1">
+                                <i class="bi bi-arrow-down-short"></i>
+                                Expenses
+                            </h6>
+                            <p class="card-text fw-bold text-danger mb-0">
+                                ${{ "%.2f"|format(record.total_expense) }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div>
-            <label for="total_expense">Total Expense:</label>
-            <input type="number" id="total_expense" name="total_expense" value="{{ record.total_expense }}" step="0.01" required>
-        </div>
-        <div>
-            <button type="submit">Update Record</button>
-        </div>
-    </form>
-    <a href="{{ url_for('record.get_records') }}">Back to Record List</a>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Real-time net amount calculation
+        document.addEventListener('DOMContentLoaded', function() {
+            const incomeInput = document.getElementById('total_income');
+            const expenseInput = document.getElementById('total_expense');
+            const netAmountPreview = document.getElementById('netAmountPreview');
+
+            function updateNetAmount() {
+                const income = parseFloat(incomeInput.value) || 0;
+                const expense = parseFloat(expenseInput.value) || 0;
+                const netAmount = income - expense;
+                
+                netAmountPreview.textContent = '$' + netAmount.toFixed(2);
+                
+                // Update color based on net amount
+                if (netAmount >= 0) {
+                    netAmountPreview.className = 'fw-bold fs-5 text-success';
+                } else {
+                    netAmountPreview.className = 'fw-bold fs-5 text-danger';
+                }
+            }
+
+            incomeInput.addEventListener('input', updateNetAmount);
+            expenseInput.addEventListener('input', updateNetAmount);
+
+            // Initial calculation
+            updateNetAmount();
+        });
+
+        // Form validation
+        document.querySelector('form').addEventListener('submit', function(e) {
+            const income = parseFloat(document.getElementById('total_income').value);
+            const expense = parseFloat(document.getElementById('total_expense').value);
+
+            if (income < 0 || expense < 0) {
+                e.preventDefault();
+                alert('Please enter positive values for income and expenses.');
+                return;
+            }
+
+            if (isNaN(income) || isNaN(expense)) {
+                e.preventDefault();
+                alert('Please enter valid numbers for income and expenses.');
+                return;
+            }
+        });
+    </script>
 </body>
 </html>

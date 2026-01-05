@@ -1,23 +1,331 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-</head>
-<body>
-    <h1>Dashboard</h1>
-    <ul>
-        <li><a href="{{ url_for('auth.profile') }}">Authentication</a></li>
-          <li><a href="{{ url_for('record.get_record_summary', date_range='current-month') }}">View Summary</a></li>
-          <li><a href="{{ url_for('record.add_record') }}">Add Record</a></li>
-        <li><a href="{{ url_for('record.get_records', date_range='current-month') }}">View Record</a></li>
-        <li><a href="{{ url_for('account.list_accounts') }}">Go to Accounts</a></li>
-        <li><a href="{{ url_for('categories.get_categories') }}">View Categories</a></li>
-        <li><a href="{{url_for('budgets.get_budgets') }}">Add Budgets</a></li>
-        <li><a href="{{ url_for('auth.settings') }}">settings</a></li>
-        <li><a href="{{ url_for('record.get_overview') }}">Overview</a></li>
+{% extends "base.html" %}
 
-    </ul>
-</body>
-</html>
+{% block title %}Dashboard - Financial App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 fw-bold" style="color: #2c3e50;">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard
+        </h1>
+        <div>
+            <a href="{{ url_for('record.add_record') }}" class="btn btn-sm" style="background: #98dfc7; color: #2c3e50; border: none;">
+                <i class="bi bi-plus-circle me-1"></i>Add Record
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary Section -->
+    <div class="content-card mb-3">
+        <div class="row text-center">
+            <div class="col-md-4 mb-2">
+                <div class="py-2">
+                    <i class="bi bi-arrow-down-circle fs-5" style="color: #28a745;"></i>
+                    <h6 class="mt-1 mb-1" style="color: #2c3e50; font-size: 0.9rem;">Total Income</h6>
+                    <div style="font-size: 1.3rem; font-weight: bold; color: #28a745;">${{ "%.2f"|format(summary.total_income) }}</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="py-2">
+                    <i class="bi bi-arrow-up-circle fs-5" style="color: #dc3545;"></i>
+                    <h6 class="mt-1 mb-1" style="color: #2c3e50; font-size: 0.9rem;">Total Expense</h6>
+                    <div style="font-size: 1.3rem; font-weight: bold; color: #dc3545;">${{ "%.2f"|format(summary.total_expense) }}</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-2">
+                <div class="py-2">
+                    <i class="bi bi-piggy-bank fs-5" style="color: #007bff;"></i>
+                    <h6 class="mt-1 mb-1" style="color: #2c3e50; font-size: 0.9rem;">Net Balance</h6>
+                    <div style="font-size: 1.3rem; font-weight: bold; color: #007bff;">${{ "%.2f"|format(summary.net_balance) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Records Section -->
+        <div class="col-lg-7">
+            <div class="content-card mb-3">
+                <div class="card-header" style="background: #98dfc7; color: #2c3e50; padding: 12px 15px; font-weight: 600;">
+                    <i class="bi bi-list-ul me-2"></i>Recent Records
+                </div>
+                <div class="card-body" style="padding: 15px;">
+                    {% if records %}
+                    <div class="table-responsive">
+                        <table class="table table-hover" style="margin-bottom: 0;">
+                            <thead>
+                                <tr>
+                                    <th style="background-color: #98dfc7; color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Date</th>
+                                    <th style="background-color: #98dfc7; color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Type</th>
+                                    <th style="background-color: #98dfc7; color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Category</th>
+                                    <th style="background-color: #98dfc7; color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in records %}
+                                <tr>
+                                    <td style="padding: 8px; font-size: 0.85rem;">
+                                        {% if record.date_range is string %}
+                                            {{ record.date_range }}
+                                        {% else %}
+                                            {{ record.date_range.strftime('%Y-%m-%d') }}
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding: 8px;">
+                                        <span class="badge {% if record.total_income > 0 %}bg-success{% else %}bg-danger{% endif %}" style="font-size: 0.75rem; padding: 4px 8px;">
+                                            {% if record.total_income > 0 %}
+                                                <i class="bi bi-arrow-down-circle me-1"></i>Income
+                                            {% else %}
+                                                <i class="bi bi-arrow-up-circle me-1"></i>Expense
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td style="padding: 8px; font-size: 0.85rem;">{{ record.category.name if record.category else 'Uncategorized' }}</td>
+                                    <td class="fw-bold {% if record.total_income > 0 %}text-success{% else %}text-danger{% endif %}" style="padding: 8px; font-size: 0.85rem;">
+                                        ${{ "%.2f"|format(record.total_income if record.total_income > 0 else record.total_expense) }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-wallet2 fs-1" style="color: #98dfc7;"></i>
+                        <h5 class="mt-3" style="color: #2c3e50;">No Records Found</h5>
+                        <p style="color: #6c757d;">Start tracking your finances by adding your first record.</p>
+                        <a href="{{ url_for('record.add_record') }}" class="btn mt-2" style="background: #98dfc7; color: #2c3e50; border: none;">
+                            <i class="bi bi-plus-circle me-1"></i>Add Your First Record
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Section -->
+        <div class="col-lg-5">
+            {% if analysis %}
+            <div class="content-card mb-3">
+                <div class="card-header" style="background: #98dfc7; color: #2c3e50; padding: 12px 15px; font-weight: 600;">
+                    <i class="bi bi-bar-chart me-2"></i>Financial Analysis
+                </div>
+                <div class="card-body" style="padding: 15px;">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: #2c3e50; text-align: center;">Income vs Expense</div>
+                            <div style="position: relative; height: 200px;">
+                                <canvas id="incomeExpensePieChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: #2c3e50; text-align: center;">Expense by Category</div>
+                            <div style="position: relative; height: 200px;">
+                                <canvas id="categoryPieChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="content-card mb-3">
+                <div class="card-header" style="background: #98dfc7; color: #2c3e50; padding: 12px 15px; font-weight: 600;">
+                    <i class="bi bi-bar-chart me-2"></i>Financial Analysis
+                </div>
+                <div class="card-body text-center py-4">
+                    <i class="bi bi-clipboard-data fs-1" style="color: #98dfc7;"></i>
+                    <p class="mt-2" style="color: #6c757d;">Analysis data will appear here once you have more records.</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Budget Summary Section -->
+    <div class="content-card mb-3">
+        <div class="card-header" style="background: #f6e5f6; color: #2c3e50; padding: 12px 15px; font-weight: 600;">
+            <h6 class="mb-0"><i class="bi bi-piggy-bank me-2"></i>Budget Overview</h6>
+        </div>
+        <div class="card-body" style="padding: 15px;">
+            <div class="row text-center mb-3">
+                <div class="col-md-3 mb-2">
+                    <div class="py-2">
+                        <i class="bi bi-wallet2 fs-5" style="color: #98dfc7;"></i>
+                        <h6 style="color: #2c3e50; font-size: 0.85rem;">Total Budget</h6>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: #98dfc7;">${{ "%.2f"|format(budget_summary.total_budget) }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="py-2">
+                        <i class="bi bi-currency-dollar fs-5" style="color: #dbfdff;"></i>
+                        <h6 style="color: #2c3e50; font-size: 0.85rem;">Total Spent</h6>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: #dbfdff;">${{ "%.2f"|format(budget_summary.total_spent) }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="py-2">
+                        <i class="bi bi-cash-coin fs-5" style="color: #f6e5f6;"></i>
+                        <h6 style="color: #2c3e50; font-size: 0.85rem;">Total Remaining</h6>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: #f6e5f6;">${{ "%.2f"|format(budget_summary.total_remaining) }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2">
+                    <div class="py-2">
+                        <i class="bi bi-list-check fs-5" style="color: #98dfc7;"></i>
+                        <h6 style="color: #2c3e50; font-size: 0.85rem;">Budgets</h6>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: #98dfc7;">{{ budget_summary.budget_count }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Individual Budgets -->
+            {% if budgets %}
+            <div class="table-responsive">
+                <table class="table table-hover" style="margin-bottom: 0;">
+                    <thead style="background: rgba(152, 223, 199, 0.3);">
+                        <tr>
+                            <th style="color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Budget Name</th>
+                            <th style="color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Allocated</th>
+                            <th style="color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Spent</th>
+                            <th style="color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Remaining</th>
+                            <th style="color: #2c3e50; border: none; padding: 8px; font-size: 0.85rem;">Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for budget in budgets %}
+                        <tr>
+                            <td style="padding: 8px; font-size: 0.85rem;">
+                                <strong>{{ budget.name or 'Unnamed Budget' }}</strong>
+                            </td>
+                            <td class="fw-bold" style="padding: 8px; font-size: 0.85rem;">${{ "%.2f"|format(budget.amount) }}</td>
+                            <td class="fw-bold" style="padding: 8px; font-size: 0.85rem; color: #dc3545;">${{ "%.2f"|format(budget.get_spent_amount()) }}</td>
+                            <td class="fw-bold" style="padding: 8px; font-size: 0.85rem; color: #28a745;">${{ "%.2f"|format(budget.get_remaining_budget()) }}</td>
+                            <td style="padding: 8px;">
+                                <div class="progress" style="height: 16px;">
+                                    <div class="progress-bar 
+                                        {% if budget.get_percentage_used() > 90 %}bg-danger
+                                        {% elif budget.get_percentage_used() > 75 %}bg-warning
+                                        {% else %}bg-success{% endif %}" 
+                                        role="progressbar" 
+                                        style="width: {{ budget.get_percentage_used() }}%; font-size: 0.7rem; line-height: 16px;"
+                                        aria-valuenow="{{ budget.get_percentage_used() }}" 
+                                        aria-valuemin="0" 
+                                        aria-valuemax="100">
+                                        {{ "%.1f"|format(budget.get_percentage_used()) }}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-3">
+                <i class="bi bi-piggy-bank fs-1" style="color: #f6e5f6;"></i>
+                <h5 class="mt-3" style="color: #2c3e50;">No Budgets Set Up</h5>
+                <p style="color: #6c757d;">Create budgets to track your spending against your financial goals.</p>
+                <a href="{{ url_for('budgets.add_budget') }}" class="btn mt-2" style="background: #f6e5f6; color: #2c3e50; border: none;">
+                    <i class="bi bi-plus-circle me-1"></i>Create Your First Budget
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if analysis %}
+<script>
+    // Color palettes
+    const categoryColors = [
+        '#98dfc7', '#dbfdff', '#f6e5f6', '#FFCE56', '#9966FF', '#FF9F40',
+        '#FF6384', '#C9CBCF', '#4BC0C0', '#FFCD56', '#C9CBCF', '#FF6384',
+        '#36A2EB', '#FFCE56', '#FF6384', '#4BC0C0', '#9966FF', '#FF9F40'
+    ];
+
+    // Income vs Expense Pie Chart
+    const incomeExpensePieCtx = document.getElementById('incomeExpensePieChart').getContext('2d');
+    new Chart(incomeExpensePieCtx, {
+        type: 'pie',
+        data: {
+            labels: ['Income', 'Expense'],
+            datasets: [{
+                data: [{{ analysis.income_trend.total }}, {{ analysis.expense_trend.total }}],
+                backgroundColor: ['#28a745', '#dc3545'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        usePointStyle: true
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((value / total) * 100);
+                            return `${label}: $${value.toFixed(2)} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Expense by Category Pie Chart
+    const categoryPieCtx = document.getElementById('categoryPieChart').getContext('2d');
+    new Chart(categoryPieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ analysis.category_breakdown.labels | tojson }},
+            datasets: [{
+                data: {{ analysis.category_breakdown.data | tojson }},
+                backgroundColor: categoryColors,
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: {
+                        padding: 10,
+                        usePointStyle: true,
+                        boxWidth: 10
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.raw || 0;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = Math.round((value / total) * 100);
+                            return `${label}: $${value.toFixed(2)} (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
