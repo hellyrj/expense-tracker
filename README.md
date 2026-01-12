@@ -7,7 +7,6 @@ A comprehensive personal finance management web application built with Flask tha
 ### 🎯 Core Functionality
 - **User Authentication**: Secure registration and login system with password hashing
 - **Expense/Income Tracking**: Record financial transactions with categories and descriptions
-- **Multi-Currency Support**: Track finances in different currencies with real-time exchange rates
 - **Account Management**: Manage multiple accounts (Cash, Savings, Credit Cards, etc.)
 
 ### 📊 Financial Management
@@ -16,14 +15,10 @@ A comprehensive personal finance management web application built with Flask tha
 - **Category Management**: Customizable income and expense categories
 - **Record Management**: Add, edit, delete, and view financial records
 
-### 🤖 Smart Features
-- **AI-Powered Insights**: Get personalized financial advice using HuggingFace AI models
-- **Automated Analysis**: Generate spending patterns and financial health reports
-- **Budget Alerts**: Notifications when approaching or exceeding budget limits
+
 
 ### 📈 Dashboard & Reporting
 - **Interactive Dashboard**: Overview of financial health with key metrics
-- **Detailed Reports**: Daily, weekly, monthly, and yearly financial summaries
 - **Visual Charts**: Income vs. expense trends and category breakdowns
 
 ## 🏗️ Technology Stack
@@ -38,8 +33,6 @@ A comprehensive personal finance management web application built with Flask tha
 - **SQLAlchemy**: Database abstraction layer
 
 ### APIs & Services
-- **Exchange Rate API**: Real-time currency conversion
-- **HuggingFace API**: AI-powered financial insights
 - **RESTful APIs**: Backend services for frontend interaction
 
 ## 🚀 Installation & Setup
@@ -163,18 +156,7 @@ expense-tracker/
 - Protected routes with `@login_required` decorator
 - User-specific data isolation
 
-## 💰 Currency Support
 
-- Real-time exchange rates via ExchangeRate-API
-- User-selectable base currency
-- Automatic currency conversion tracking
-
-## 🤖 AI Integration
-
-- Uses HuggingFace API for financial insights
-- Free AI models for budget recommendations
-- Fallback to rule-based insights when AI is unavailable
-- Personalized financial advice based on spending patterns
 
 ## 📊 API Endpoints
 
@@ -230,15 +212,6 @@ The application supports multiple environments:
    - Check for model conflicts
    - Ensure all models are imported in `models.py`
 
-3. **AI Service Not Working**
-   - Check HuggingFace API key
-   - Verify internet connection
-   - Review fallback mechanism in `ai_service.py`
-
-4. **Currency API Issues**
-   - Verify API key in `utils.py`
-   - Check internet connectivity
-   - API fallback returns empty list
 
 ## 📝 Code Style & Best Practices
 
